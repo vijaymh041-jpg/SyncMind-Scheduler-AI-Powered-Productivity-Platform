@@ -1,0 +1,283 @@
+/* Basic styles for the Red, Black, White theme (Money Heist Inspired) */
+
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap');
+
+:root {
+    --bg-color-dark: #1a1a1a;
+    --text-color-dark: #f5f5f5;
+    --header-bg-dark: #cc0000;
+    --main-bg-dark: #333333;
+    --footer-bg-dark: #1a1a1a;
+    --form-bg-dark: #444444;
+    --input-bg-dark: #2a2a2a;
+    --input-border-dark: #555555;
+    --link-color-dark: #cc0000;
+    --button-bg-dark: #cc0000;
+    --button-hover-dark: #a00000;
+
+    --bg-color-light: #f5f5f5;
+    --text-color-light: #1a1a1a;
+    --header-bg-light: #cc0000;
+    --main-bg-light: #ffffff;
+    --footer-bg-light: #cc0000;
+    --form-bg-light: #eeeeee;
+    --input-bg-light: #ffffff;
+    --input-border-light: #cccccc;
+    --link-color-light: #cc0000;
+    --button-bg-light: #cc0000;
+    --button-hover-light: #a00000;
+}
+
+body {
+    font-family: 'Roboto', Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    line-height: 1.6;
+    background-color: var(--bg-color-dark);
+    color: var(--text-color-dark);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+body.light-mode {
+    background-color: var(--bg-color-light);
+    color: var(--text-color-light);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 700;
+    color: var(--link-color-dark);
+    transition: color 0.3s;
+}
+
+body.light-mode h1, body.light-mode h2, body.light-mode h3, body.light-mode h4, body.light-mode h5, body.light-mode h6 {
+    color: var(--link-color-light);
+}
+
+header {
+    background-color: var(--header-bg-dark);
+    color: var(--text-color-dark);
+    padding: 1.5rem 1rem;
+    text-align: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+body.light-mode header {
+    background-color: var(--header-bg-light);
+    color: var(--text-color-light);
+}
+
+header h1 {
+    margin: 0;
+    color: inherit;
+}
+
+nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    max-width: 800px;
+    margin: 10px auto 0 auto;
+}
+
+nav ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+}
+
+nav ul li {
+    display: inline-block;
+    margin: 0 15px;
+}
+
+nav ul li a {
+    color: var(--text-color-dark);
+    text-decoration: none;
+    font-weight: 700;
+    transition: color 0.3s ease;
+}
+
+body.light-mode nav ul li a {
+    color: var(--text-color-light);
+}
+
+nav ul li a:hover {
+    color: var(--button-hover-dark); /* Darker red on hover */
+}
+
+main {
+    padding: 40px 20px;
+    max-width: 800px;
+    margin: 20px auto;
+    background-color: var(--main-bg-dark);
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+body.light-mode main {
+    background-color: var(--main-bg-light);
+    color: var(--text-color-light);
+}
+
+footer {
+    background-color: var(--footer-bg-dark);
+    color: var(--text-color-dark);
+    text-align: center;
+    padding: 1rem;
+    position: relative;
+    bottom: 0;
+    width: 100%;
+    margin-top: 40px;
+    box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.2);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+body.light-mode footer {
+    background-color: var(--footer-bg-light);
+    color: var(--text-color-light);
+}
+
+/* Form Styling */
+form {
+    background-color: var(--form-bg-dark);
+    padding: 20px;
+    border-radius: 5px;
+    margin-top: 20px;
+    transition: background-color 0.3s;
+}
+
+body.light-mode form {
+    background-color: var(--form-bg-light);
+}
+
+form div {
+    margin-bottom: 15px;
+}
+
+form label {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--text-color-dark);
+    font-weight: 700;
+}
+
+body.light-mode form label {
+    color: var(--text-color-light);
+}
+
+form input[type="text"],
+form input[type="email"],
+form input[type="password"],
+form input[type="date"],
+form input[type="time"],
+select {
+    width: calc(100% - 20px); /* Adjust for padding */
+    padding: 10px;
+    border: 1px solid var(--input-border-dark);
+    border-radius: 4px;
+    background-color: var(--input-bg-dark);
+    color: var(--text-color-dark);
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+}
+
+body.light-mode form input[type="text"],
+body.light-mode form input[type="email"],
+body.light-mode form input[type="password"],
+body.light-mode form input[type="date"],
+body.light-mode form input[type="time"],
+body.light-mode select {
+    border: 1px solid var(--input-border-light);
+    background-color: var(--input-bg-light);
+    color: var(--text-color-light);
+}
+
+form input[type="text"]:focus,
+form input[type="email"]:focus,
+form input[type="password"]:focus,
+form input[type="date"]:focus,
+form input[type="time"]:focus,
+select:focus {
+    border-color: var(--link-color-dark);
+    outline: none;
+}
+
+form button,
+#theme-toggle {
+    background-color: var(--button-bg-dark); /* Red button */
+    color: var(--text-color-dark);
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    transition: background-color 0.3s ease, color 0.3s;
+}
+
+body.light-mode form button,
+body.light-mode #theme-toggle {
+    background-color: var(--button-bg-light);
+    color: var(--text-color-light);
+}
+
+form button:hover,
+#theme-toggle:hover {
+    background-color: var(--button-hover-dark); /* Darker red on hover */
+}
+
+/* Flash messages */
+.flashes {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0;
+}
+
+.flashes li {
+    background-color: var(--header-bg-dark);
+    color: var(--text-color-dark);
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 4px;
+    text-align: center;
+}
+
+a {
+    color: var(--link-color-dark);
+    text-decoration: none;
+    transition: color 0.3s;
+}
+
+body.light-mode a {
+    color: var(--link-color-light);
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+/* FullCalendar adjustments for theme */
+.fc .fc-button-primary {
+    background-color: var(--button-bg-dark);
+    color: var(--text-color-dark);
+    border-color: var(--button-bg-dark);
+}
+
+.fc .fc-button-primary:hover {
+    background-color: var(--button-hover-dark);
+    border-color: var(--button-hover-dark);
+}
+
+.fc-event {
+    background-color: var(--link-color-dark) !important; /* Red for events */
+    border-color: var(--link-color-dark) !important;
+    color: var(--text-color-dark) !important;
+}
+
+body.light-mode .fc-event {
+    background-color: var(--link-color-light) !important;
+    border-color: var(--link-color-light) !important;
+    color: var(--text-color-light) !important;
+}

@@ -1,0 +1,393 @@
+
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
+from pymongo import MongoClient
+from dotenv import load_dotenv
+import os
+from werkzeug.security import generate_password_hash, check_password_hash
+from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
+import uuid # For generating verification tokens
+import datetime # For token expiration
+from bson.objectid import ObjectId # Moved from within load_user function
+
+# Brevo API for email sending
+from sib_api_v3_sdk import ApiClient, Configuration, TransactionalEmailsApi
+from sib_api_v3_sdk.models import SendSmtpEmail
+from sib_api_v3_sdk.rest import ApiException
+
+# Google Generative AI
+import google.generativeai as genai
+
+load_dotenv()
+
+load_dotenv()
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'a_very_secret_key') # Needed for Flask-Login and session management
+app.config['MONGO_URI'] = os.getenv('MONGO_URI', 'mongodb://localhost:27017/routinehub')
+mongo = MongoClient(app.config['MONGO_URI'])
+db = mongo.get_database('ROUTINEHUB') # Get the database instance
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = 'login' # Set the login view
+
+# Configure Brevo API key
+configuration = Configuration()
+configuration.api_key['api-key'] = os.getenv('BREVO_API_KEY')
+api_instance = TransactionalEmailsApi(ApiClient(configuration))
+
+# Configure Google Generative AI
+genai.configure(api_key=os.getenv('GOOGLE_API_KEY'))
+model = genai.GenerativeModel('gemini-pro')
+class User(UserMixin):
+    def __init__(self, username, email, password_hash, is_verified=False, verification_token=None, token_expiration=None, reset_token=None, reset_token_expiration=None, routines=None, tasks=None, id=None):
+        self.username = username
+        self.email = email
+        self.password_hash = password_hash
+        self.is_verified = is_verified
+        self.verification_token = verification_token
+        self.token_expiration = token_expiration
+        self.reset_token = reset_token
+        self.reset_token_expiration = reset_token_expiration
+        self.routines = routines if routines is not None else []
+        self.tasks = tasks if tasks is not None else []
+        self.id = str(id) if id else None # Convert ObjectId to string
+
+    @staticmethod
+    def from_mongo(mongo_doc):
+        if mongo_doc:
+            return User(
+                username=mongo_doc['username'],
+                email=mongo_doc['email'],
+                password_hash=mongo_doc['password_hash'],
+                is_verified=mongo_doc.get('is_verified', False),
+                verification_token=mongo_doc.get('verification_token'),
+                token_expiration=mongo_doc.get('token_expiration'),
+                reset_token=mongo_doc.get('reset_token'),
+                reset_token_expiration=mongo_doc.get('reset_token_expiration'),
+                routines=mongo_doc.get('routines', []),
+                tasks=mongo_doc.get('tasks', []),
+                id=mongo_doc['_id']
+            )
+        return None
+
+    def get_id(self):
+        return str(self.id)
+
+@login_manager.user_loader
+def load_user(user_id):
+    user_data = db.users.find_one({'_id': ObjectId(user_id)})
+    return User.from_mongo(user_data) if user_data else None
+
+@app.route('/')
+def home():
+    if current_user.is_authenticated:
+        return redirect(url_for('dashboard'))
+    return render_template('index.html')
+
+@app.route('/dashboard')
+@login_required
+def dashboard():
+    # For now, just render the dashboard template.
+    # Later, we will pass user-specific routine and task data.
+    return render_template('dashboard.html', user=current_user)
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username')
+        email = request.form.get('email')
+        password = request.form.get('password')
+
+        if db.users.find_one({'username': username}):
+            flash('Username already exists.')
+            return redirect(url_for('register'))
+        if db.users.find_one({'email': email}):
+            flash('Email already registered.')
+            return redirect(url_for('register'))
+
+        hashed_password = generate_password_hash(password)
+        verification_token = str(uuid.uuid4())
+        token_expiration = datetime.datetime.utcnow() + datetime.timedelta(hours=24) # 24 hour expiration
+
+        user_data = {
+            'username': username,
+            'email': email,
+            'password_hash': hashed_password,
+            'is_verified': False,
+            'verification_token': verification_token,
+            'token_expiration': token_expiration
+        }
+        db.users.insert_one(user_data)
+
+        # Send verification email
+        sender = {"name": "Routine Hub", "email": "777jay7vijay777@gmail.com"}
+        to = [{"email": email, "name": username}]
+        subject = "Verify Your Routine Hub Account"
+        html_content = render_template('email/verify_email.html', username=username, token=verification_token)
+        send_smtp_email = SendSmtpEmail(to=to, html_content=html_content, sender=sender, subject=subject)
+
+        try:
+            api_response = api_instance.send_transac_email(send_smtp_email)
+            print(api_response)
+            flash('A verification email has been sent to your email address.')
+        except ApiException as e:
+            print(f"Exception when calling SMTPApi->send_transac_email: {e}")
+            flash('Error sending verification email. Please try again later.')
+
+        return redirect(url_for('login'))
+    return render_template('register.html')
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        password = request.form.get('password')
+        user_data = db.users.find_one({'email': email})
+
+        if user_data and check_password_hash(user_data['password_hash'], password):
+            user = User.from_mongo(user_data)
+            if user.is_verified:
+                login_user(user)
+                flash('Logged in successfully.')
+                return redirect(url_for('home'))
+            else:
+                flash('Please verify your email address to log in.')
+        else:
+            flash('Invalid email or password.')
+
+    return render_template('login.html')
+
+@app.route('/logout')
+@login_required
+def logout():
+    logout_user()
+    flash('You have been logged out.')
+    return redirect(url_for('home'))
+
+@app.route('/forgot_password', methods=['GET', 'POST'])
+def forgot_password():
+    if request.method == 'POST':
+        email = request.form.get('email')
+        user = db.users.find_one({'email': email})
+
+        if user:
+            reset_token = str(uuid.uuid4())
+            reset_token_expiration = datetime.datetime.utcnow() + datetime.timedelta(hours=1) # 1 hour expiration
+            db.users.update_one(
+                {'_id': user['_id']},
+                {'$set': {'reset_token': reset_token, 'reset_token_expiration': reset_token_expiration}}
+            )
+
+            # Send reset password email
+            sender = {"name": "Routine Hub", "email": "777jay7vijay777@gmail.com"}
+            to = [{"email": email, "name": user['username']}]
+            subject = "Reset Your Routine Hub Password"
+            html_content = render_template('email/reset_password.html', username=user['username'], token=reset_token)
+            send_smtp_email = SendSmtpEmail(to=to, html_content=html_content, sender=sender, subject=subject)
+
+            try:
+                api_response = api_instance.send_transac_email(send_smtp_email)
+                print(api_response)
+                flash('A password reset link has been sent to your email address.')
+            except ApiException as e:
+                print(f"Exception when calling SMTPApi->send_transac_email: {e}")
+                flash('Error sending password reset email. Please try again later.')
+        else:
+            flash('No account found with that email address.')
+
+        return redirect(url_for('login'))
+    return render_template('forgot_password.html')
+
+@app.route('/reset_password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    user = db.users.find_one({'reset_token': token})
+    if not user:
+        flash('Invalid or expired password reset token.')
+        return redirect(url_for('forgot_password'))
+
+    if user['reset_token_expiration'] < datetime.datetime.utcnow():
+        flash('Password reset token has expired.')
+        db.users.update_one({'_id': user['_id']}, {'$set': {'reset_token': None, 'reset_token_expiration': None}})
+        return redirect(url_for('forgot_password'))
+
+    if request.method == 'POST':
+        new_password = request.form.get('password')
+        hashed_password = generate_password_hash(new_password)
+        db.users.update_one(
+            {'_id': user['_id']},
+            {'$set': {'password_hash': hashed_password, 'reset_token': None, 'reset_token_expiration': None}}
+        )
+        flash('Your password has been reset successfully. You can now log in.')
+        return redirect(url_for('login'))
+
+    return render_template('reset_password.html', token=token)
+
+@app.route('/guest')
+def guest():
+    return render_template('guest.html')
+
+@app.route('/verify_email/<token>')
+def verify_email(token):
+    user = db.users.find_one({'verification_token': token})
+    if not user:
+        flash('Invalid or expired verification token.')
+        return redirect(url_for('register'))
+
+    if user['token_expiration'] < datetime.datetime.utcnow():
+        flash('Verification token has expired. Please register again.')
+        db.users.delete_one({'_id': user['_id']}) # Optionally delete expired unverified accounts
+        return redirect(url_for('register'))
+
+    db.users.update_one({'_id': user['_id']}, {'$set': {'is_verified': True, 'verification_token': None, 'token_expiration': None}})
+    flash('Your email has been verified! You can now log in.')
+    return redirect(url_for('login'))
+
+@app.route('/add_routine', methods=['POST'])
+@login_required
+def add_routine():
+    data = request.get_json()
+    routine_name = data.get('name')
+    start_time = data.get('start_time')
+    end_time = data.get('end_time')
+
+    if not routine_name or not start_time or not end_time:
+        return jsonify({'success': False, 'message': 'Missing routine data.'}), 400
+
+    new_routine = {
+        '_id': ObjectId(),
+        'name': routine_name,
+        'start_time': start_time,
+        'end_time': end_time,
+        'type': 'routine',
+        'status': 'pending' # Routines are pending by default
+    }
+
+    db.users.update_one(
+        {'_id': current_user.id},
+        {'$push': {'routines': new_routine}}
+    )
+    return jsonify({'success': True, 'message': 'Routine added successfully.', 'routine': str(new_routine['_id'])}), 201
+
+@app.route('/edit_routine/<routine_id>', methods=['PUT'])
+@login_required
+def edit_routine(routine_id):
+    data = request.get_json()
+    routine_name = data.get('name')
+    start_time = data.get('start_time')
+    end_time = data.get('end_time')
+    status = data.get('status')
+
+    if not routine_name or not start_time or not end_time:
+        return jsonify({'success': False, 'message': 'Missing routine data.'}), 400
+
+    update_fields = {
+        'routines.$.name': routine_name,
+        'routines.$.start_time': start_time,
+        'routines.$.end_time': end_time
+    }
+    if status:
+        update_fields['routines.$.status'] = status
+
+    db.users.update_one(
+        {'_id': current_user.id, 'routines._id': ObjectId(routine_id)},
+        {'$set': update_fields}
+    )
+    return jsonify({'success': True, 'message': 'Routine updated successfully.'}), 200
+
+@app.route('/delete_routine/<routine_id>', methods=['DELETE'])
+@login_required
+def delete_routine(routine_id):
+    db.users.update_one(
+        {'_id': current_user.id},
+        {'$pull': {'routines': {'_id': ObjectId(routine_id)}}}
+    )
+    return jsonify({'success': True, 'message': 'Routine deleted successfully.'}), 200
+
+@app.route('/add_task', methods=['POST'])
+@login_required
+def add_task():
+    data = request.get_json()
+    task_name = data.get('name')
+    deadline_date = data.get('deadline_date')
+    deadline_time = data.get('deadline_time')
+
+    if not task_name or not deadline_date:
+        return jsonify({'success': False, 'message': 'Missing task data.'}), 400
+
+    new_task = {
+        '_id': ObjectId(),
+        'name': task_name,
+        'deadline_date': deadline_date,
+        'deadline_time': deadline_time,
+        'type': 'task',
+        'status': 'pending'
+    }
+
+    db.users.update_one(
+        {'_id': current_user.id},
+        {'$push': {'tasks': new_task}}
+    )
+    return jsonify({'success': True, 'message': 'Task added successfully.', 'task': str(new_task['_id'])}), 201
+
+@app.route('/edit_task/<task_id>', methods=['PUT'])
+@login_required
+def edit_task(task_id):
+    data = request.get_json()
+    task_name = data.get('name')
+    deadline_date = data.get('deadline_date')
+    deadline_time = data.get('deadline_time')
+    status = data.get('status')
+
+    if not task_name or not deadline_date:
+        return jsonify({'success': False, 'message': 'Missing task data.'}), 400
+
+    update_fields = {
+        'tasks.$.name': task_name,
+        'tasks.$.deadline_date': deadline_date,
+        'tasks.$.deadline_time': deadline_time
+    }
+    if status:
+        update_fields['tasks.$.status'] = status
+
+    db.users.update_one(
+        {'_id': current_user.id, 'tasks._id': ObjectId(task_id)},
+        {'$set': update_fields}
+    )
+    return jsonify({'success': True, 'message': 'Task updated successfully.'}), 200
+
+@app.route('/delete_task/<task_id>', methods=['DELETE'])
+@login_required
+def delete_task(task_id):
+    db.users.update_one(
+        {'_id': current_user.id},
+        {'$pull': {'tasks': {'_id': ObjectId(task_id)}}}
+    )
+    return jsonify({'success': True, 'message': 'Task deleted successfully.'}), 200
+
+@app.route('/ai_suggestions', methods=['POST'])
+@login_required
+def ai_suggestions():
+    user_routines = current_user.routines
+    user_tasks = current_user.tasks
+
+    # Prepare a prompt for the AI model based on existing routines and tasks
+    prompt = "Based on the following routines and tasks, suggest 3 new, similar routines or tasks that would fit a productive daily schedule. Focus on variety and reasonable time allocations. Only provide the suggestions in a comma separated list. \n\nRoutines: "
+    for routine in user_routines:
+        prompt += f"{routine['name']} from {routine['start_time']} to {routine['end_time']}, "
+    
+    prompt += "\nTasks: "
+    for task in user_tasks:
+        prompt += f"{task['name']} by {task['deadline_date']} {task.get('deadline_time', '')}, "
+
+    try:
+        response = model.generate_content(prompt)
+        suggestions = response.text.strip().split(',')
+        return jsonify({'success': True, 'suggestions': suggestions}), 200
+    except Exception as e:
+        print(f"Error generating AI suggestions: {e}")
+        return jsonify({'success': False, 'message': 'Error generating suggestions.'}), 500
+
+
+
+if __name__ == '__main__':
+    app.run(debug=True)
