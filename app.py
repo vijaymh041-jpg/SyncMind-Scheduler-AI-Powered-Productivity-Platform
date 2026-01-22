@@ -32,8 +32,13 @@ login_manager.login_view = 'login' # Set the login view
 # Configure Brevo SMTP
 BREVO_SMTP_SERVER = 'smtp-relay.brevo.com'
 BREVO_SMTP_PORT = 587  # Using 587 for TLS
-BREVO_SMTP_USERNAME = os.getenv('SENDER_EMAIL', '777jay7vijay777@gmail.com')  # Use your Brevo account email
-BREVO_SMTP_PASSWORD = os.getenv('BREVO_API_KEY')
+# Brevo provides a specific SMTP login (looks like a09aa0001@smtp-brevo.com). Use
+# `BREVO_SMTP_LOGIN` for that value. Fall back to SENDER_EMAIL for backward compat.
+BREVO_SMTP_USERNAME = os.getenv('BREVO_SMTP_LOGIN', os.getenv('SENDER_EMAIL', '777jay7vijay777@gmail.com'))
+# Use the SMTP key value (preferred) or fall back to BREVO_API_KEY if you stored it there.
+BREVO_SMTP_PASSWORD = os.getenv('BREVO_SMTP_KEY', os.getenv('BREVO_API_KEY'))
+# Display sender (must be a verified sender in Brevo)
+BREVO_SENDER = os.getenv('SENDER_EMAIL', BREVO_SMTP_USERNAME)
 
 # Configure Google Generative AI
 genai.configure(api_key=os.getenv('GOOGLE_API_KEY'))
@@ -41,7 +46,7 @@ genai.configure(api_key=os.getenv('GOOGLE_API_KEY'))
 def send_email(to_email, subject, html_content):
     msg = MIMEMultipart('alternative')
     msg['Subject'] = subject
-    msg['From'] = BREVO_SMTP_USERNAME
+    msg['From'] = f"Routine Hub <{BREVO_SENDER}>"
     msg['To'] = to_email
 
     part = MIMEText(html_content, 'html')
@@ -49,10 +54,20 @@ def send_email(to_email, subject, html_content):
 
     try:
         print(f"Attempting to send email to {to_email} from {BREVO_SMTP_USERNAME}")
-        server = smtplib.SMTP(BREVO_SMTP_SERVER, BREVO_SMTP_PORT)
+        server = smtplib.SMTP(BREVO_SMTP_SERVER, BREVO_SMTP_PORT, timeout=10)
+        server.set_debuglevel(1)
+        server.ehlo()
         server.starttls()
+        server.ehlo()
+
+        pwd_present = 'YES' if (BREVO_SMTP_PASSWORD and len(BREVO_SMTP_PASSWORD) > 0) else 'NO'
+        print(f"SMTP auth username: {BREVO_SMTP_USERNAME}")
+        print(f"SMTP envelope sender (BREVO_SENDER): {BREVO_SENDER}")
+        print(f"SMTP password present: {pwd_present}")
+
         server.login(BREVO_SMTP_USERNAME, BREVO_SMTP_PASSWORD)
-        server.sendmail(BREVO_SMTP_USERNAME, to_email, msg.as_string())
+        # Use the verified sender email as the envelope sender
+        server.sendmail(BREVO_SENDER, to_email, msg.as_string())
         server.quit()
         print("Email sent successfully")
         return True

@@ -19,6 +19,7 @@
                     <li><a href="#" class="nav-button" data-section="tasks">TASKS</a></li>
                 </ul>
             </nav>
+            <button id="theme-toggle" class="theme-toggle-btn">Toggle Dark/Light Mode</button>
         </aside>
         <main class="content-area">
             <h2>Welcome, {{ user.username }}!</h2>
@@ -506,6 +507,17 @@
                 .catch(error => console.error('Error fetching AI suggestions:', error));
             });
         });
+
+        // Theme toggle
+        document.getElementById('theme-toggle').addEventListener('click', function() {
+            document.body.classList.toggle('light-mode');
+            localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
+        });
+
+        // Load saved theme
+        if (localStorage.getItem('theme') === 'light') {
+            document.body.classList.add('light-mode');
+        }
     </script>
 </body>
 </html>
