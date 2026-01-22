@@ -6,6 +6,7 @@
     <title>Dashboard - Routine Hub</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="stylesheet" href="https://unpkg.com/fullcalendar@5.11.3/main.min.css">
+    <script src="https://unpkg.com/fullcalendar@5.11.3/main.min.js"></script>
 </head>
 <body>
     <div class="dashboard-container">
@@ -66,7 +67,7 @@
 
             <div id="add-task-section" style="display:none;">
                 <h3>Add New Task</h3>
-                <form id="add-task-form">
+                <form id="add-task-form-element">
                     <div>
                         <label for="task-name">Task Name:</label>
                         <input type="text" id="task-name" name="name" required>
@@ -150,10 +151,6 @@
                     calendar.render(); // Re-render calendar when shown
                 }
 
-                // Hide any visible add forms when switching main sections
-                document.getElementById('add-routine-form-element').style.display = 'none';
-                document.getElementById('add-task-form-element').style.display = 'none';
-
                 // Update active state of sidebar buttons
                 document.querySelectorAll('.sidebar-nav .nav-button').forEach(btn => {
                     btn.classList.remove('active');
@@ -164,13 +161,13 @@
                 }
             }
 
-            // Function to toggle the visibility of an add form
-            window.toggleAddForm = function(formId) {
-                const form = document.getElementById(formId);
-                if (form.style.display === 'none' || form.style.display === '') {
-                    form.style.display = 'block';
+            // Function to toggle the visibility of an add section
+            window.toggleAddSection = function(sectionId) {
+                const section = document.getElementById(sectionId);
+                if (section.style.display === 'none' || section.style.display === '') {
+                    section.style.display = 'block';
                 } else {
-                    form.style.display = 'none';
+                    section.style.display = 'none';
                 }
             };
             
@@ -185,11 +182,11 @@
 
             // --- Event Listeners for Action Buttons (Add Routine/Task) ---
             document.getElementById('show-add-routine-form-btn').addEventListener('click', function() {
-                toggleAddForm('add-routine-form-element');
+                toggleAddSection('add-routine-section');
             });
 
             document.getElementById('show-add-task-form-btn').addEventListener('click', function() {
-                toggleAddForm('add-task-form-element');
+                toggleAddSection('add-task-section');
             });
 
 
@@ -509,7 +506,6 @@
                 .catch(error => console.error('Error fetching AI suggestions:', error));
             });
         });
-    </script>
     </script>
 </body>
 </html>

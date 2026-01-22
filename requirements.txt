@@ -3,5 +3,4 @@ pymongo
 Flask-Login
 python-dotenv
 Werkzeug
-brevo-client
 google-generativeai

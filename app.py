@@ -10,16 +10,15 @@ import datetime # For token expiration
 from bson.objectid import ObjectId # Moved from within load_user function
 
 # Brevo API for email sending
-from sib_api_v3_sdk import ApiClient, Configuration, TransactionalEmailsApi
-from sib_api_v3_sdk.models import SendSmtpEmail
-from sib_api_v3_sdk.rest import ApiException
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 # Google Generative AI
 import google.generativeai as genai
 
 load_dotenv()
 
-load_dotenv()
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'a_very_secret_key') # Needed for Flask-Login and session management
 app.config['MONGO_URI'] = os.getenv('MONGO_URI', 'mongodb://localhost:27017/routinehub')
@@ -30,13 +29,44 @@ login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login' # Set the login view
 
-# Configure Brevo API key
-configuration = Configuration()
-configuration.api_key['api-key'] = os.getenv('BREVO_API_KEY')
-api_instance = TransactionalEmailsApi(ApiClient(configuration))
+# Configure Brevo SMTP
+BREVO_SMTP_SERVER = 'smtp-relay.brevo.com'
+BREVO_SMTP_PORT = 587  # Using 587 for TLS
+BREVO_SMTP_USERNAME = os.getenv('SENDER_EMAIL', '777jay7vijay777@gmail.com')  # Use your Brevo account email
+BREVO_SMTP_PASSWORD = os.getenv('BREVO_API_KEY')
 
 # Configure Google Generative AI
 genai.configure(api_key=os.getenv('GOOGLE_API_KEY'))
+
+def send_email(to_email, subject, html_content):
+    msg = MIMEMultipart('alternative')
+    msg['Subject'] = subject
+    msg['From'] = BREVO_SMTP_USERNAME
+    msg['To'] = to_email
+
+    part = MIMEText(html_content, 'html')
+    msg.attach(part)
+
+    try:
+        print(f"Attempting to send email to {to_email} from {BREVO_SMTP_USERNAME}")
+        server = smtplib.SMTP(BREVO_SMTP_SERVER, BREVO_SMTP_PORT)
+        server.starttls()
+        server.login(BREVO_SMTP_USERNAME, BREVO_SMTP_PASSWORD)
+        server.sendmail(BREVO_SMTP_USERNAME, to_email, msg.as_string())
+        server.quit()
+        print("Email sent successfully")
+        return True
+    except smtplib.SMTPAuthenticationError as e:
+        print(f"SMTP Authentication Error: {e}")
+        return False
+    except smtplib.SMTPConnectError as e:
+        print(f"SMTP Connect Error: {e}")
+        return False
+    except Exception as e:
+        print(f"General Error sending email: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
 class User(UserMixin):
     def __init__(self, username, email, password_hash, is_verified=False, verification_token=None, token_expiration=None, reset_token=None, reset_token_expiration=None, routines=None, tasks=None, id=None):
         self.username = username
@@ -54,6 +84,10 @@ class User(UserMixin):
     @staticmethod
     def from_mongo(mongo_doc):
         if mongo_doc:
+            routines = mongo_doc.get('routines', [])
+            routines = [{**r, '_id': str(r['_id'])} for r in routines if '_id' in r]
+            tasks = mongo_doc.get('tasks', [])
+            tasks = [{**t, '_id': str(t['_id'])} for t in tasks if '_id' in t]
             return User(
                 username=mongo_doc['username'],
                 email=mongo_doc['email'],
@@ -63,8 +97,8 @@ class User(UserMixin):
                 token_expiration=mongo_doc.get('token_expiration'),
                 reset_token=mongo_doc.get('reset_token'),
                 reset_token_expiration=mongo_doc.get('reset_token_expiration'),
-                routines=mongo_doc.get('routines', []),
-                tasks=mongo_doc.get('tasks', []),
+                routines=routines,
+                tasks=tasks,
                 id=mongo_doc['_id']
             )
         return None
@@ -74,8 +108,11 @@ class User(UserMixin):
 
 @login_manager.user_loader
 def load_user(user_id):
-    user_data = db.users.find_one({'_id': ObjectId(user_id)})
-    return User.from_mongo(user_data) if user_data else None
+    try:
+        user_data = db.users.find_one({'_id': ObjectId(user_id)})
+        return User.from_mongo(user_data) if user_data else None
+    except Exception as e:
+        return None
 
 @app.route('/')
 def home():
@@ -97,11 +134,15 @@ def register():
         email = request.form.get('email')
         password = request.form.get('password')
 
-        if db.users.find_one({'username': username}):
-            flash('Username already exists.')
-            return redirect(url_for('register'))
-        if db.users.find_one({'email': email}):
-            flash('Email already registered.')
+        try:
+            if db.users.find_one({'username': username}):
+                flash('Username already exists.')
+                return redirect(url_for('register'))
+            if db.users.find_one({'email': email}):
+                flash('Email already registered.')
+                return redirect(url_for('register'))
+        except Exception as e:
+            flash('Database connection error. Please ensure MongoDB is running.')
             return redirect(url_for('register'))
 
         hashed_password = generate_password_hash(password)
@@ -116,21 +157,18 @@ def register():
             'verification_token': verification_token,
             'token_expiration': token_expiration
         }
-        db.users.insert_one(user_data)
+        try:
+            db.users.insert_one(user_data)
+        except Exception as e:
+            flash('Database connection error. Please ensure MongoDB is running.')
+            return redirect(url_for('register'))
 
         # Send verification email
-        sender = {"name": "Routine Hub", "email": "777jay7vijay777@gmail.com"}
-        to = [{"email": email, "name": username}]
-        subject = "Verify Your Routine Hub Account"
         html_content = render_template('email/verify_email.html', username=username, token=verification_token)
-        send_smtp_email = SendSmtpEmail(to=to, html_content=html_content, sender=sender, subject=subject)
 
-        try:
-            api_response = api_instance.send_transac_email(send_smtp_email)
-            print(api_response)
+        if send_email(email, "Verify Your Routine Hub Account", html_content):
             flash('A verification email has been sent to your email address.')
-        except ApiException as e:
-            print(f"Exception when calling SMTPApi->send_transac_email: {e}")
+        else:
             flash('Error sending verification email. Please try again later.')
 
         return redirect(url_for('login'))
@@ -141,7 +179,11 @@ def login():
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
-        user_data = db.users.find_one({'email': email})
+        try:
+            user_data = db.users.find_one({'email': email})
+        except Exception as e:
+            flash('Database connection error. Please ensure MongoDB is running.')
+            return redirect(url_for('login'))
 
         if user_data and check_password_hash(user_data['password_hash'], password):
             user = User.from_mongo(user_data)
@@ -167,29 +209,30 @@ def logout():
 def forgot_password():
     if request.method == 'POST':
         email = request.form.get('email')
-        user = db.users.find_one({'email': email})
+        try:
+            user = db.users.find_one({'email': email})
+        except Exception as e:
+            flash('Database connection error. Please ensure MongoDB is running.')
+            return redirect(url_for('forgot_password'))
 
         if user:
             reset_token = str(uuid.uuid4())
             reset_token_expiration = datetime.datetime.utcnow() + datetime.timedelta(hours=1) # 1 hour expiration
-            db.users.update_one(
-                {'_id': user['_id']},
-                {'$set': {'reset_token': reset_token, 'reset_token_expiration': reset_token_expiration}}
-            )
+            try:
+                db.users.update_one(
+                    {'_id': user['_id']},
+                    {'$set': {'reset_token': reset_token, 'reset_token_expiration': reset_token_expiration}}
+                )
+            except Exception as e:
+                flash('Database connection error. Please ensure MongoDB is running.')
+                return redirect(url_for('forgot_password'))
 
             # Send reset password email
-            sender = {"name": "Routine Hub", "email": "777jay7vijay777@gmail.com"}
-            to = [{"email": email, "name": user['username']}]
-            subject = "Reset Your Routine Hub Password"
             html_content = render_template('email/reset_password.html', username=user['username'], token=reset_token)
-            send_smtp_email = SendSmtpEmail(to=to, html_content=html_content, sender=sender, subject=subject)
 
-            try:
-                api_response = api_instance.send_transac_email(send_smtp_email)
-                print(api_response)
+            if send_email(email, "Reset Your Routine Hub Password", html_content):
                 flash('A password reset link has been sent to your email address.')
-            except ApiException as e:
-                print(f"Exception when calling SMTPApi->send_transac_email: {e}")
+            else:
                 flash('Error sending password reset email. Please try again later.')
         else:
             flash('No account found with that email address.')
@@ -199,23 +242,34 @@ def forgot_password():
 
 @app.route('/reset_password/<token>', methods=['GET', 'POST'])
 def reset_password(token):
-    user = db.users.find_one({'reset_token': token})
+    try:
+        user = db.users.find_one({'reset_token': token})
+    except Exception as e:
+        flash('Database connection error. Please ensure MongoDB is running.')
+        return redirect(url_for('forgot_password'))
     if not user:
         flash('Invalid or expired password reset token.')
         return redirect(url_for('forgot_password'))
 
     if user['reset_token_expiration'] < datetime.datetime.utcnow():
         flash('Password reset token has expired.')
-        db.users.update_one({'_id': user['_id']}, {'$set': {'reset_token': None, 'reset_token_expiration': None}})
+        try:
+            db.users.update_one({'_id': user['_id']}, {'$set': {'reset_token': None, 'reset_token_expiration': None}})
+        except Exception as e:
+            pass  # Ignore if can't update
         return redirect(url_for('forgot_password'))
 
     if request.method == 'POST':
         new_password = request.form.get('password')
         hashed_password = generate_password_hash(new_password)
-        db.users.update_one(
-            {'_id': user['_id']},
-            {'$set': {'password_hash': hashed_password, 'reset_token': None, 'reset_token_expiration': None}}
-        )
+        try:
+            db.users.update_one(
+                {'_id': user['_id']},
+                {'$set': {'password_hash': hashed_password, 'reset_token': None, 'reset_token_expiration': None}}
+            )
+        except Exception as e:
+            flash('Database connection error. Please ensure MongoDB is running.')
+            return redirect(url_for('reset_password', token=token))
         flash('Your password has been reset successfully. You can now log in.')
         return redirect(url_for('login'))
 
@@ -227,17 +281,28 @@ def guest():
 
 @app.route('/verify_email/<token>')
 def verify_email(token):
-    user = db.users.find_one({'verification_token': token})
+    try:
+        user = db.users.find_one({'verification_token': token})
+    except Exception as e:
+        flash('Database connection error. Please ensure MongoDB is running.')
+        return redirect(url_for('register'))
     if not user:
         flash('Invalid or expired verification token.')
         return redirect(url_for('register'))
 
     if user['token_expiration'] < datetime.datetime.utcnow():
         flash('Verification token has expired. Please register again.')
-        db.users.delete_one({'_id': user['_id']}) # Optionally delete expired unverified accounts
+        try:
+            db.users.delete_one({'_id': user['_id']}) # Optionally delete expired unverified accounts
+        except Exception as e:
+            pass
         return redirect(url_for('register'))
 
-    db.users.update_one({'_id': user['_id']}, {'$set': {'is_verified': True, 'verification_token': None, 'token_expiration': None}})
+    try:
+        db.users.update_one({'_id': user['_id']}, {'$set': {'is_verified': True, 'verification_token': None, 'token_expiration': None}})
+    except Exception as e:
+        flash('Database connection error. Please ensure MongoDB is running.')
+        return redirect(url_for('register'))
     flash('Your email has been verified! You can now log in.')
     return redirect(url_for('login'))
 
@@ -261,10 +326,13 @@ def add_routine():
         'status': 'pending' # Routines are pending by default
     }
 
-    db.users.update_one(
-        {'_id': current_user.id},
-        {'$push': {'routines': new_routine}}
-    )
+    try:
+        db.users.update_one(
+            {'_id': current_user.id},
+            {'$push': {'routines': new_routine}}
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'message': 'Database connection error.'}), 500
     return jsonify({'success': True, 'message': 'Routine added successfully.', 'routine': str(new_routine['_id'])}), 201
 
 @app.route('/edit_routine/<routine_id>', methods=['PUT'])
@@ -287,19 +355,25 @@ def edit_routine(routine_id):
     if status:
         update_fields['routines.$.status'] = status
 
-    db.users.update_one(
-        {'_id': current_user.id, 'routines._id': ObjectId(routine_id)},
-        {'$set': update_fields}
-    )
+    try:
+        db.users.update_one(
+            {'_id': current_user.id, 'routines._id': ObjectId(routine_id)},
+            {'$set': update_fields}
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'message': 'Database connection error.'}), 500
     return jsonify({'success': True, 'message': 'Routine updated successfully.'}), 200
 
 @app.route('/delete_routine/<routine_id>', methods=['DELETE'])
 @login_required
 def delete_routine(routine_id):
-    db.users.update_one(
-        {'_id': current_user.id},
-        {'$pull': {'routines': {'_id': ObjectId(routine_id)}}}
-    )
+    try:
+        db.users.update_one(
+            {'_id': current_user.id},
+            {'$pull': {'routines': {'_id': ObjectId(routine_id)}}}
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'message': 'Database connection error.'}), 500
     return jsonify({'success': True, 'message': 'Routine deleted successfully.'}), 200
 
 @app.route('/add_task', methods=['POST'])
@@ -322,10 +396,13 @@ def add_task():
         'status': 'pending'
     }
 
-    db.users.update_one(
-        {'_id': current_user.id},
-        {'$push': {'tasks': new_task}}
-    )
+    try:
+        db.users.update_one(
+            {'_id': current_user.id},
+            {'$push': {'tasks': new_task}}
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'message': 'Database connection error.'}), 500
     return jsonify({'success': True, 'message': 'Task added successfully.', 'task': str(new_task['_id'])}), 201
 
 @app.route('/edit_task/<task_id>', methods=['PUT'])
@@ -348,19 +425,25 @@ def edit_task(task_id):
     if status:
         update_fields['tasks.$.status'] = status
 
-    db.users.update_one(
-        {'_id': current_user.id, 'tasks._id': ObjectId(task_id)},
-        {'$set': update_fields}
-    )
+    try:
+        db.users.update_one(
+            {'_id': current_user.id, 'tasks._id': ObjectId(task_id)},
+            {'$set': update_fields}
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'message': 'Database connection error.'}), 500
     return jsonify({'success': True, 'message': 'Task updated successfully.'}), 200
 
 @app.route('/delete_task/<task_id>', methods=['DELETE'])
 @login_required
 def delete_task(task_id):
-    db.users.update_one(
-        {'_id': current_user.id},
-        {'$pull': {'tasks': {'_id': ObjectId(task_id)}}}
-    )
+    try:
+        db.users.update_one(
+            {'_id': current_user.id},
+            {'$pull': {'tasks': {'_id': ObjectId(task_id)}}}
+        )
+    except Exception as e:
+        return jsonify({'success': False, 'message': 'Database connection error.'}), 500
     return jsonify({'success': True, 'message': 'Task deleted successfully.'}), 200
 
 @app.route('/ai_suggestions', methods=['POST'])
@@ -379,7 +462,7 @@ def ai_suggestions():
         prompt += f"{task['name']} by {task['deadline_date']} {task.get('deadline_time', '')}, "
 
     # Try different models in order of preference
-    models_to_try = ['gemini-pro', 'gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-flash']
+    models_to_try = ['gemini-1.5-flash', 'gemini-1.5-pro', 'gemini-pro']
     
     for model_name in models_to_try:
         try:
