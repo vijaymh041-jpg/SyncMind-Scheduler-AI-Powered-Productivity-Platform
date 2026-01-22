@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Tasks - Routine Hub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+</head>
+<body>
+  <div class="page">
+    <header class="page-header"><h1>Tasks</h1></header>
+    <main class="container">
+      <section class="card">
+        <h2>Add Task</h2>
+        <form id="add-task-form">
+          <label>Task name<input id="task-name" type="text" name="name" required></label>
+          <label>Deadline date/time<input id="task-datetime" name="deadline" required></label>
+          <div style="display:flex;gap:.5rem;margin-top:.5rem">
+            <button type="submit" class="btn">Add Task</button>
+            <button id="ai-task" type="button" class="btn alt">AI Suggest</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>Your Tasks</h2>
+        <div class="tasks-table-wrap">
+          <table class="tasks-table" id="task-table">
+            <thead>
+              <tr><th>Task</th><th>Deadline</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="task-list"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="tasks-pagination" style="margin-top:1rem"></div>
+      </section>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script>
+    flatpickr('#task-datetime', {enableTime:true, dateFormat:'Y-m-d H:i'});
+
+    async function loadTasks(page=1, per_page=8){
+      const res = await fetch(`/api/my_tasks?page=${page}&per_page=${per_page}`);
+      const data = await res.json();
+      const tbody = document.getElementById('task-list'); tbody.innerHTML='';
+      if(data.tasks) data.tasks.forEach(t=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${t.name}</td>
+          <td>${t.deadline_date||''} ${t.deadline_time||''}</td>
+          <td>${t.status}</td>
+          <td>
+            <button data-id="${t._id}" class="btn small view-task">View</button>
+            <button data-id="${t._id}" class="btn small edit-task">Edit</button>
+            <button data-id="${t._id}" class="btn small danger del-task">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      renderPagination('tasks-pagination', data.page, data.per_page, data.total, loadTasks);
+      attachTaskHandlers();
+    }
+    document.getElementById('add-task-form').addEventListener('submit', async e=>{
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const dt = fd.get('deadline');
+      let date='', time='';
+      if(dt){ const [d,t] = dt.split(' '); date=d; time=t||''; }
+      const payload = {name: fd.get('name'), deadline_date: date, deadline_time: time};
+      const res = await fetch('/add_task', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+      const json = await res.json();
+      if(json.success){ loadTasks(); e.target.reset(); }
+      else alert(json.message||'Error');
+    });
+    loadTasks();
+  </script>
+  <script>
+    function renderPagination(containerId, page, per_page, total, onClick){
+      const container = document.getElementById(containerId);
+      container.innerHTML='';
+      const totalPages = Math.max(1, Math.ceil(total / per_page));
+      if(totalPages<=1) return;
+      for(let p=1;p<=totalPages;p++){
+        const btn = document.createElement('button'); btn.className='btn small'; btn.textContent=p; if(p===page) btn.disabled=true;
+        btn.addEventListener('click', ()=>onClick(p, per_page));
+        container.appendChild(btn);
+      }
+    }
+
+    function attachTaskHandlers(){
+      document.querySelectorAll('.del-task').forEach(b=>{
+        b.onclick = async ()=>{
+          if(!confirm('Delete this task?')) return;
+          const id=b.getAttribute('data-id');
+          const res = await fetch(`/delete_task/${id}`, {method:'DELETE'});
+          const j = await res.json(); if(j.success) loadTasks(); else alert(j.message||'Error');
+        }
+      });
+      document.querySelectorAll('.edit-task').forEach(b=>{
+        b.onclick = async ()=>{
+          const id=b.getAttribute('data-id');
+          const newName = prompt('New task name'); if(!newName) return;
+          const newDate = prompt('New date (YYYY-MM-DD)'); if(!newDate) return;
+          const newTime = prompt('New time (HH:MM)');
+          const payload={name:newName, deadline_date:newDate, deadline_time:newTime};
+          const res = await fetch(`/edit_task/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+          const j=await res.json(); if(j.success) loadTasks(); else alert(j.message||'Error');
+        }
+      });
+      document.querySelectorAll('.view-task').forEach(b=>{
+        b.onclick = async ()=>{
+          const id=b.getAttribute('data-id');
+          const res = await fetch(`/api/task/${id}`);
+          const j = await res.json();
+          if(j && j.task){
+            alert(`Task: ${j.task.name}\nDeadline: ${j.task.deadline_date || ''} ${j.task.deadline_time || ''}\nStatus: ${j.task.status}`);
+          } else alert('Unable to load task');
+        }
+      });
+    }
+  </script>
+  <script src="{{ url_for('static', filename='ai_suggestions.js') }}"></script>
+</body>
+</html>

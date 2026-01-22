@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Plan - Routine Hub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/fullcalendar@5.11.3/main.min.css">
+  <script src="https://unpkg.com/fullcalendar@5.11.3/main.min.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="page-header"><h1>Plan</h1></header>
+    <main class="container">
+      <section class="card">
+        <h2>Add Future Plan</h2>
+        <form id="add-plan-form">
+          <label>Title<input id="plan-title" type="text" name="title" required></label>
+          <label>Date & Time<input id="plan-datetime" name="datetime" required></label>
+          <div style="display:flex;gap:.5rem;margin-top:.5rem">
+            <button class="btn" type="submit">Add Plan</button>
+            <button id="ai-plan" type="button" class="btn alt">AI Suggest</button>
+          </div>
+        </form>
+      </section>
+      <section class="card">
+        <h2>Your Plans</h2>
+        <ul id="plan-list" class="list"></ul>
+        <div class="pagination" id="plans-pagination" style="margin-top:1rem"></div>
+      </section>
+      <section class="card">
+        <h2>Calendar / Reminders</h2>
+        <div id="plan-calendar" style="min-height:400px"></div>
+      </section>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  <script>
+    flatpickr('#plan-datetime', {enableTime:true, dateFormat:'Y-m-d H:i'});
+    async function loadPlans(page=1, per_page=8){
+      const res=await fetch(`/api/my_plans?page=${page}&per_page=${per_page}`);
+      const data=await res.json(); const ul=document.getElementById('plan-list'); ul.innerHTML='';
+      if(data.plans) data.plans.forEach(p=>{ const li=document.createElement('li'); li.innerHTML = `${p.title} - ${p.date} ${p.time} [${p.status}]` +
+        ` <button data-id="${p._id}" class="btn small edit-plan">Edit</button>` +
+        ` <button data-id="${p._id}" class="btn small danger del-plan">Delete</button>`; ul.appendChild(li); });
+      renderPagination('plans-pagination', data.page, data.per_page, data.total, loadPlans);
+      attachPlanHandlers();
+    }
+    document.getElementById('add-plan-form').addEventListener('submit', async e=>{
+      e.preventDefault(); const fd=new FormData(e.target); const dt=fd.get('datetime'); let date='',time=''; if(dt){ [date,time]=dt.split(' '); }
+      const payload={title:fd.get('title'), date:date, time:time}; const res=await fetch('/add_plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const j=await res.json(); if(j.success){ loadPlans(); e.target.reset(); } else alert(j.message||'Error');
+    });
+    loadPlans();
+    // Initialize FullCalendar to show plans and allow adding reminders
+    document.addEventListener('DOMContentLoaded', function(){
+      var calendarEl = document.getElementById('plan-calendar');
+      if(!calendarEl) return;
+      var calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'dayGridMonth',
+        headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' },
+        dateClick: function(info){
+          var title = prompt('Add reminder title for ' + info.dateStr);
+          if(!title) return;
+          var payload = { title: title, date: info.dateStr, time: '' };
+          fetch('/add_plan', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
+            .then(r=>r.json()).then(j=>{ if(j.success){ alert(j.message||'Added'); loadPlans(); calendar.addEvent({title: title, start: info.dateStr}); } else alert(j.message||'Error'); })
+            .catch(e=>console.error(e));
+        },
+        events: function(fetchInfo, successCallback, failureCallback){
+          fetch('/api/my_plans')
+            .then(r=>r.json()).then(data=>{
+              const evts = (data.plans||[]).map(p=>({id:p._id, title:p.title, start:p.date + (p.time?('T'+p.time):'' )}));
+              successCallback(evts);
+            }).catch(err=>failureCallback(err));
+        }
+      });
+      calendar.render();
+    });
+  </script>
+  <script>
+    function renderPagination(containerId, page, per_page, total, onClick){
+      const container = document.getElementById(containerId);
+      container.innerHTML='';
+      const totalPages = Math.max(1, Math.ceil(total / per_page));
+      if(totalPages<=1) return;
+      for(let p=1;p<=totalPages;p++){
+        const btn = document.createElement('button'); btn.className='btn small'; btn.textContent=p; if(p===page) btn.disabled=true;
+        btn.addEventListener('click', ()=>onClick(p, per_page));
+        container.appendChild(btn);
+      }
+    }
+
+    function attachPlanHandlers(){
+      document.querySelectorAll('.del-plan').forEach(b=>{
+        b.onclick = async ()=>{
+          if(!confirm('Delete this plan?')) return;
+          const id=b.getAttribute('data-id');
+          const res = await fetch(`/delete_plan/${id}`, {method:'DELETE'});
+          const j = await res.json(); if(j.success) loadPlans(); else alert(j.message||'Error');
+        }
+      });
+      document.querySelectorAll('.edit-plan').forEach(b=>{
+        b.onclick = async ()=>{
+          const id=b.getAttribute('data-id');
+          const newTitle = prompt('New title'); if(!newTitle) return;
+          const newDate = prompt('New date (YYYY-MM-DD)'); if(!newDate) return;
+          const newTime = prompt('New time (HH:MM)');
+          const payload={title:newTitle, date:newDate, time:newTime};
+          const res = await fetch(`/edit_plan/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+          const j=await res.json(); if(j.success) loadPlans(); else alert(j.message||'Error');
+        }
+      });
+    }
+  </script>
+  <script src="{{ url_for('static', filename='ai_suggestions.js') }}"></script>
+</body>
+</html>

@@ -7,8 +7,10 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <link rel="stylesheet" href="https://unpkg.com/fullcalendar@5.11.3/main.min.css">
     <script src="https://unpkg.com/fullcalendar@5.11.3/main.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
+    {% include 'includes/nav.html' %}
     <div class="dashboard-container">
         <aside class="sidebar">
             <h1 class="sidebar-header">ROUTINE HUB</h1>
@@ -22,12 +24,94 @@
             <button id="theme-toggle" class="theme-toggle-btn">Toggle Dark/Light Mode</button>
         </aside>
         <main class="content-area">
-            <h2>Welcome, {{ user.username }}!</h2>
+                        <h2>Welcome, {{ user.username }}!</h2>
+                        <div class="dashboard-summary">
+                            <div class="summary-card">A<br><span class="muted">Total Tasks<br>{{ total_tasks }}</span></div>
+                            <div class="summary-card">B<br><span class="muted">Total Routines<br>{{ total_routines }}</span></div>
+                            <div class="summary-card">C<br><span class="muted">Total Plans<br>{{ total_plans }}</span></div>
+                            <div class="summary-add">Add New Tasks ++<br><button class="btn" onclick="toggleAddSection('add-task-section')">Add Task</button></div>
+                        </div>
+                        <div class="charts" style="display:flex;gap:1rem;margin-top:1rem;flex-wrap:wrap">
+                            <div class="card" style="flex:1;min-width:280px">
+                                <h3>Tasks Next 7 Days</h3>
+                                <canvas id="tasksChart" width="400" height="200"></canvas>
+                            </div>
+                            <div class="card" style="flex:1;min-width:280px">
+                                <h3>Task Status</h3>
+                                <canvas id="statusChart" width="400" height="200"></canvas>
+                            </div>
+                        </div>
+                        <div class="upcoming">
+                                <h3>Next Upcoming</h3>
+                                {% if next_task %}
+                                    <div>Task: {{ next_task.name }} - {{ next_task.deadline_date }} {{ next_task.deadline_time }}</div>
+                                {% endif %}
+                                {% if next_plan %}
+                                    <div>Plan: {{ next_plan.title }} - {{ next_plan.date }} {{ next_plan.time }}</div>
+                                {% endif %}
+                        </div>
 
-            <div class="action-buttons">
-                <button id="show-add-routine-form-btn" class="add-button">ADD ROUTINE</button>
-                <button id="show-add-task-form-btn" class="add-button">ADD TASK</button>
-            </div>
+                        <div class="dashboard-lists">
+                            <div class="list-main">
+                                <h3>Quick Previews</h3>
+                                <div class="preview-row card" style="display:flex;gap:12px;flex-wrap:wrap">
+                                    <div class="preview-box" style="flex:1;min-width:180px">
+                                        <h4>Recent Tasks</h4>
+                                        <ul class="muted">
+                                            {% for t in tasks[:5] %}
+                                                <li>{{ t.name }} {% if t.deadline_date %}— {{ t.deadline_date }}{% endif %}</li>
+                                            {% endfor %}
+                                        </ul>
+                                        <div class="text-right"><a href="{{ url_for('tasks') }}">Open Tasks Page</a></div>
+                                    </div>
+                                    <div class="preview-box" style="flex:1;min-width:180px">
+                                        <h4>Top Routines</h4>
+                                        <ul class="muted">
+                                            {% for r in routines[:5] %}
+                                                <li>{{ r.name }}</li>
+                                            {% endfor %}
+                                        </ul>
+                                        <div class="text-right"><a href="{{ url_for('routines') }}">Open Routines Page</a></div>
+                                    </div>
+                                    <div class="preview-box" style="flex:1;min-width:180px">
+                                        <h4>Upcoming Plans</h4>
+                                        <ul class="muted">
+                                            {% for p in plans[:5] %}
+                                                <li>{{ p.title }} {% if p.date %}— {{ p.date }}{% endif %}</li>
+                                            {% endfor %}
+                                        </ul>
+                                        <div class="text-right"><a href="{{ url_for('plan') }}">Open Plans Page</a></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="top-5-row">
+                            <div class="top-card card">
+                                <h4>Top 5 Tasks (Priority)</h4>
+                                <ol>
+                                    {% for t in top_tasks|default([]) %}
+                                    <li>{{ t.name }} - {{ t.priority }}</li>
+                                    {% endfor %}
+                                </ol>
+                            </div>
+                            <div class="top-card card">
+                                <h4>Top 5 Routines (Priority)</h4>
+                                <ol>
+                                    {% for r in top_routines|default([]) %}
+                                    <li>{{ r.name }} - {{ r.priority }}</li>
+                                    {% endfor %}
+                                </ol>
+                            </div>
+                            <div class="top-card card">
+                                <h4>Top 5 Plans</h4>
+                                <ol>
+                                    {% for p in top_plans|default([]) %}
+                                    <li>{{ p.title }} - {{ p.date }}</li>
+                                    {% endfor %}
+                                </ol>
+                            </div>
+                        </div>
 
             <div id="add-routine-section" style="display:none;">
                 <h3>Add New Routine</h3>
@@ -115,6 +199,7 @@
     <footer>
         <p>&copy; 2026 Routine Hub</p>
     </footer>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             // Theme toggle logic (removed from dashboard as button is no longer present)
@@ -195,36 +280,6 @@
             showContentSection('routines');
 
             var calendarEl = document.getElementById('calendar');
-            var routines = JSON.parse('{{ user.routines | tojson | safe }}');
-
-            var events = routines.map(function(routine) {
-                var today = new Date().toISOString().slice(0, 10);
-                return {
-                    id: routine._id,
-                    title: routine.name + ' (Routine)',
-                    startTime: routine.start_time,
-                    endTime: routine.end_time,
-                    daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
-                    display: 'auto',
-                    color: '#cc0000'
-                };
-            });
-
-            var tasks = JSON.parse('{{ user.tasks | tojson | safe }}');
-            tasks.forEach(function(task) {
-                var task_start = task.deadline_date;
-                if (task.deadline_time) {
-                    task_start += 'T' + task.deadline_time;
-                }
-                events.push({
-                    id: task._id,
-                    title: task.name + ' (Task)',
-                    start: task_start,
-                    allDay: !task.deadline_time,
-                    color: '#000000'
-                });
-            });
-
             var calendar = new FullCalendar.Calendar(calendarEl, {
                 initialView: 'dayGridMonth',
                 headerToolbar: {
@@ -232,27 +287,45 @@
                     center: 'title',
                     right: 'dayGridMonth,timeGridWeek,timeGridDay'
                 },
-                events: events,
+                events: function(info, successCallback, failureCallback){
+                    fetch('/api/calendar_events')
+                      .then(r=>r.json())
+                      .then(data=>{ successCallback(data.events || []); })
+                      .catch(err=>{ console.error(err); failureCallback(err); });
+                },
                 eventClick: function(info) {
                     var eventId = info.event.id;
-                    var eventTitle = info.event.title;
+                    var eventTitle = info.event.title || '';
                     var isRoutine = eventTitle.includes('(Routine)');
                     var isTask = eventTitle.includes('(Task)');
+                    var isPlan = eventTitle.includes('(Plan)');
 
                     if (isRoutine) {
-                        var routine = routines.find(r => r._id === eventId);
-                        if (routine) {
-                            openEditRoutineModal(routine._id, routine.name, routine.start_time, routine.end_time, routine.status);
-                        }
-                    } else if (isTask) {
-                        var task = tasks.find(t => t._id === eventId);
-                        if (task) {
-                            openEditTaskModal(task._id, task.name, task.deadline_date, task.deadline_time, task.status);
-                        }
+                        var el = document.querySelector('#routine-list li[data-id="'+eventId+'"]');
+                        if (el) openEditRoutineModal(el.dataset.id, el.dataset.name, el.dataset.startTime, el.dataset.endTime, el.dataset.status);
+                    } else if (isTask || isPlan) {
+                        var el = document.querySelector('#task-list li[data-id="'+eventId+'"]');
+                        if (el) openEditTaskModal(el.dataset.id, el.dataset.name, el.dataset.deadlineDate, el.dataset.deadlineTime, el.dataset.status);
                     }
                 }
             });
             calendar.render();
+
+            // Chart rendering: fetch metrics and render charts
+            fetch('/api/dashboard_metrics')
+              .then(r=>r.json())
+              .then(data=>{
+                if(!data || !data.success) return;
+                const labels = data.tasks_by_day.map(d=>d.date);
+                const counts = data.tasks_by_day.map(d=>d.count);
+                const ctx = document.getElementById('tasksChart').getContext('2d');
+                new Chart(ctx, {type:'bar', data:{labels:labels, datasets:[{label:'Tasks', data:counts, backgroundColor:'#cc0000'}]}});
+
+                const statusCtx = document.getElementById('statusChart').getContext('2d');
+                const taskStatus = data.status_counts.tasks || {pending:0, completed:0};
+                new Chart(statusCtx, {type:'doughnut', data:{labels:['Pending','Completed'], datasets:[{data:[taskStatus.pending, taskStatus.completed], backgroundColor:['#ff6666','#66cc66']}]}});
+              })
+              .catch(err=>console.error('Metrics error',err));
 
             // Event delegation for Routine List
             document.getElementById('routine-list').addEventListener('click', function(e) {
@@ -508,15 +581,13 @@
             });
         });
 
-        // Theme toggle
-        document.getElementById('theme-toggle').addEventListener('click', function() {
+        // Theme toggle (if present)
+        var tbtn = document.getElementById('theme-toggle');
+        if(tbtn) tbtn.addEventListener('click', function(){
             document.body.classList.toggle('light-mode');
             localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark');
         });
-
-        // Load saved theme
-        if (localStorage.getItem('theme') === 'light') {
-            document.body.classList.add('light-mode');
+        if (localStorage.getItem('theme') === 'light') { document.body.classList.add('light-mode'); }
         }
     </script>
 </body>

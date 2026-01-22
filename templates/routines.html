@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Routines - Routine Hub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="page">
+    <header class="page-header"><h1>Routines</h1></header>
+    <main class="container">
+      <section class="card">
+        <h2>Add Routine</h2>
+        <form id="add-routine-form">
+          <label>Routine name<input id="routine-name" type="text" name="name" required></label>
+          <label>Start time<input id="routine-start" type="time" name="start_time" required></label>
+          <label>End time<input id="routine-end" type="time" name="end_time" required></label>
+          <div style="display:flex;gap:.5rem;margin-top:.5rem">
+            <button class="btn" type="submit">Add Routine</button>
+            <button id="ai-routine" type="button" class="btn alt">AI Suggest</button>
+          </div>
+        </form>
+      </section>
+      <section class="card">
+        <h2>Your Routines</h2>
+        <div class="tasks-table-wrap">
+          <table class="tasks-table" id="routine-table">
+            <thead>
+              <tr><th>Routine</th><th>Time</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="routine-list"></tbody>
+          </table>
+        </div>
+        <div class="pagination" id="routines-pagination" style="margin-top:1rem"></div>
+      </section>
+    </main>
+  </div>
+  <script>
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+    async function loadRoutines(page=1, per_page=8){
+      const res = await fetch(`/api/my_routines?page=${page}&per_page=${per_page}`);
+      const data = await res.json();
+      const tbody = document.getElementById('routine-list'); tbody.innerHTML='';
+      if(data.routines) data.routines.forEach(r=>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${r.name}</td>
+          <td>${r.start_time} - ${r.end_time}</td>
+          <td>${r.status}</td>
+          <td>
+            <button data-id="${r._id}" class="btn small view-routine">View</button>
+            <button data-id="${r._id}" class="btn small edit-routine">Edit</button>
+            <button data-id="${r._id}" class="btn small danger del-routine">Delete</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+      renderPagination('routines-pagination', data.page, data.per_page, data.total, loadRoutines);
+      attachRoutineHandlers();
+    }
+    document.getElementById('add-routine-form').addEventListener('submit', async e=>{
+      e.preventDefault();
+      const fd=new FormData(e.target);
+      const payload={name:fd.get('name'), start_time:fd.get('start_time'), end_time:fd.get('end_time')};
+      const res=await fetch('/add_routine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      const j=await res.json(); if(j.success){ loadRoutines(); e.target.reset(); } else alert(j.message||'Error');
+    });
+    loadRoutines();
+  </script>
+  <script>
+    function renderPagination(containerId, page, per_page, total, onClick){
+      const container = document.getElementById(containerId);
+      container.innerHTML='';
+      const totalPages = Math.max(1, Math.ceil(total / per_page));
+      if(totalPages<=1) return;
+      for(let p=1;p<=totalPages;p++){
+        const btn = document.createElement('button'); btn.className='btn small'; btn.textContent=p; if(p===page) btn.disabled=true;
+        btn.addEventListener('click', ()=>onClick(p, per_page));
+        container.appendChild(btn);
+      }
+    }
+
+    function attachRoutineHandlers(){
+      document.querySelectorAll('.del-routine').forEach(b=>{
+        b.onclick = async ()=>{
+          if(!confirm('Delete this routine?')) return;
+          const id=b.getAttribute('data-id');
+          const res = await fetch(`/delete_routine/${id}`, {method:'DELETE'});
+          const j = await res.json(); if(j.success) loadRoutines(); else alert(j.message||'Error');
+        }
+      });
+      document.querySelectorAll('.edit-routine').forEach(b=>{
+        b.onclick = async ()=>{
+          const id=b.getAttribute('data-id');
+          const newName = prompt('New routine name'); if(!newName) return;
+          const newStart = prompt('New start time (HH:MM)'); if(!newStart) return;
+          const newEnd = prompt('New end time (HH:MM)');
+          const payload={name:newName, start_time:newStart, end_time:newEnd};
+          const res = await fetch(`/edit_routine/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+          const j=await res.json(); if(j.success) loadRoutines(); else alert(j.message||'Error');
+        }
+      });
+      document.querySelectorAll('.view-routine').forEach(b=>{
+        b.onclick = async ()=>{
+          const id=b.getAttribute('data-id');
+          const res = await fetch(`/api/routine/${id}`);
+          const j = await res.json();
+          if(j && j.routine){
+            alert(`Routine: ${j.routine.name}\nTime: ${j.routine.start_time} - ${j.routine.end_time}\nStatus: ${j.routine.status}`);
+          } else alert('Unable to load routine');
+        }
+      });
+    }
+  </script>
+  <script src="{{ url_for('static', filename='ai_suggestions.js') }}"></script>
+</body>
+</html>

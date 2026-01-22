@@ -13,6 +13,7 @@ from bson.objectid import ObjectId # Moved from within load_user function
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+import requests
 
 # Google Generative AI
 import google.generativeai as genai
@@ -40,6 +41,9 @@ BREVO_SMTP_PASSWORD = os.getenv('BREVO_SMTP_KEY', os.getenv('BREVO_API_KEY'))
 # Display sender (must be a verified sender in Brevo)
 BREVO_SENDER = os.getenv('SENDER_EMAIL', BREVO_SMTP_USERNAME)
 
+# REST API key for Brevo (if you want to use HTTP API fallback)
+BREVO_REST_API_KEY = os.getenv('BREVO_API_KEY')
+
 # Configure Google Generative AI
 genai.configure(api_key=os.getenv('GOOGLE_API_KEY'))
 
@@ -51,11 +55,11 @@ def send_email(to_email, subject, html_content):
 
     part = MIMEText(html_content, 'html')
     msg.attach(part)
-
+    # Try SMTP first
     try:
-        print(f"Attempting to send email to {to_email} from {BREVO_SMTP_USERNAME}")
+        print(f"Attempting to send email to {to_email} via SMTP login {BREVO_SMTP_USERNAME}")
         server = smtplib.SMTP(BREVO_SMTP_SERVER, BREVO_SMTP_PORT, timeout=10)
-        server.set_debuglevel(1)
+        server.set_debuglevel(0)
         server.ehlo()
         server.starttls()
         server.ehlo()
@@ -66,21 +70,42 @@ def send_email(to_email, subject, html_content):
         print(f"SMTP password present: {pwd_present}")
 
         server.login(BREVO_SMTP_USERNAME, BREVO_SMTP_PASSWORD)
-        # Use the verified sender email as the envelope sender
         server.sendmail(BREVO_SENDER, to_email, msg.as_string())
         server.quit()
-        print("Email sent successfully")
+        print("Email sent successfully via SMTP")
         return True
-    except smtplib.SMTPAuthenticationError as e:
-        print(f"SMTP Authentication Error: {e}")
-        return False
-    except smtplib.SMTPConnectError as e:
-        print(f"SMTP Connect Error: {e}")
-        return False
     except Exception as e:
-        print(f"General Error sending email: {e}")
-        import traceback
-        traceback.print_exc()
+        print(f"SMTP send failed: {e}")
+        # fallback to REST API if available
+        try:
+            print("Falling back to Brevo REST API send")
+            return send_email_rest(to_email, subject, html_content)
+        except Exception as e2:
+            print(f"REST fallback failed: {e2}")
+            return False
+
+
+def send_email_rest(to_email, subject, html_content):
+    """Send email using Brevo HTTP API v3 SMTP endpoint."""
+    if not BREVO_REST_API_KEY:
+        raise RuntimeError("BREVO_REST_API_KEY not configured")
+    url = "https://api.brevo.com/v3/smtp/email"
+    headers = {
+        'api-key': BREVO_REST_API_KEY,
+        'Content-Type': 'application/json'
+    }
+    payload = {
+        'sender': {'name': 'Routine Hub', 'email': BREVO_SENDER},
+        'to': [{'email': to_email}],
+        'subject': subject,
+        'htmlContent': html_content
+    }
+    resp = requests.post(url, json=payload, headers=headers, timeout=10)
+    if resp.status_code in (200,201):
+        print('Email sent via REST API')
+        return True
+    else:
+        print('BREVO REST API error', resp.status_code, resp.text)
         return False
 class User(UserMixin):
     def __init__(self, username, email, password_hash, is_verified=False, verification_token=None, token_expiration=None, reset_token=None, reset_token_expiration=None, routines=None, tasks=None, id=None):
@@ -138,9 +163,49 @@ def home():
 @app.route('/dashboard')
 @login_required
 def dashboard():
-    # For now, just render the dashboard template.
-    # Later, we will pass user-specific routine and task data.
-    return render_template('dashboard.html', user=current_user)
+    # Query fresh user data from DB to compute counts and upcoming items
+    try:
+        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
+    except Exception:
+        user_doc = None
+
+    routines = user_doc.get('routines', []) if user_doc else []
+    tasks = user_doc.get('tasks', []) if user_doc else []
+    plans = user_doc.get('plans', []) if user_doc else []
+
+    total_routines = len(routines)
+    total_tasks = len(tasks)
+    pending_routines = sum(1 for r in routines if r.get('status')!='completed')
+    pending_tasks = sum(1 for t in tasks if t.get('status')!='completed')
+
+    # Find next upcoming task/plan by date
+    def parse_dt(item):
+        try:
+            d = item.get('deadline_date') or item.get('date')
+            t = item.get('deadline_time') or item.get('time') or '00:00'
+            if not d:
+                return None
+            return datetime.datetime.fromisoformat(f"{d} {t}")
+        except Exception:
+            return None
+
+    next_task = None
+    next_plan = None
+    now = datetime.datetime.utcnow()
+    task_times = [(parse_dt(t), t) for t in tasks]
+    task_times = [p for p in task_times if p[0] and p[0] >= now]
+    if task_times:
+        next_task = min(task_times, key=lambda x: x[0])[1]
+
+    plan_times = [(parse_dt(p), p) for p in plans]
+    plan_times = [p for p in plan_times if p[0] and p[0] >= now]
+    if plan_times:
+        next_plan = min(plan_times, key=lambda x: x[0])[1]
+
+    return render_template('dashboard.html', user=current_user,
+                           total_routines=total_routines, total_tasks=total_tasks,
+                           pending_routines=pending_routines, pending_tasks=pending_tasks,
+                           next_task=next_task, next_plan=next_plan)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -160,29 +225,32 @@ def register():
             flash('Database connection error. Please ensure MongoDB is running.')
             return redirect(url_for('register'))
 
+        # Create a pending registration (do NOT add to users collection yet)
         hashed_password = generate_password_hash(password)
         verification_token = str(uuid.uuid4())
         token_expiration = datetime.datetime.utcnow() + datetime.timedelta(hours=24) # 24 hour expiration
 
-        user_data = {
+        pending = {
             'username': username,
             'email': email,
             'password_hash': hashed_password,
-            'is_verified': False,
             'verification_token': verification_token,
-            'token_expiration': token_expiration
+            'token_expiration': token_expiration,
+            'created_at': datetime.datetime.utcnow()
         }
         try:
-            db.users.insert_one(user_data)
+            # Remove any previous pending for this email
+            db.pending_users.delete_many({'email': email})
+            db.pending_users.insert_one(pending)
         except Exception as e:
             flash('Database connection error. Please ensure MongoDB is running.')
             return redirect(url_for('register'))
 
-        # Send verification email
+        # Send verification email (user will be created after verifying)
         html_content = render_template('email/verify_email.html', username=username, token=verification_token)
 
         if send_email(email, "Verify Your Routine Hub Account", html_content):
-            flash('A verification email has been sent to your email address.')
+            flash('A verification email has been sent to your email address. Complete verification to finish registration.')
         else:
             flash('Error sending verification email. Please try again later.')
 
@@ -294,8 +362,272 @@ def reset_password(token):
 def guest():
     return render_template('guest.html')
 
+
+@app.route('/tasks')
+@login_required
+def tasks():
+    return render_template('tasks.html')
+
+
+@app.route('/routines')
+@login_required
+def routines():
+    return render_template('routines.html')
+
+
+@app.route('/plan')
+@login_required
+def plan():
+    return render_template('plan.html')
+
+
+@app.route('/email_setup')
+@login_required
+def email_setup():
+    return render_template('email_setup.html')
+
+
+@app.route('/api/my_tasks')
+@login_required
+def api_my_tasks():
+    try:
+        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
+        tasks = user_doc.get('tasks', [])
+        # support pagination query params
+        try:
+            page = int(request.args.get('page', 1))
+            per_page = int(request.args.get('per_page', 10))
+        except Exception:
+            page = 1; per_page = 10
+        start = (page - 1) * per_page
+        end = start + per_page
+        total = len(tasks)
+        page_tasks = tasks[start:end]
+        for t in page_tasks:
+            if isinstance(t.get('_id'), ObjectId):
+                t['_id'] = str(t['_id'])
+        return jsonify({'tasks': page_tasks, 'total': total, 'page': page, 'per_page': per_page})
+    except Exception:
+        return jsonify({'tasks': [], 'total': 0, 'page': 1, 'per_page': 10})
+
+
+@app.route('/api/my_routines')
+@login_required
+def api_my_routines():
+    try:
+        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
+        routines = user_doc.get('routines', [])
+        try:
+            page = int(request.args.get('page', 1))
+            per_page = int(request.args.get('per_page', 10))
+        except Exception:
+            page = 1; per_page = 10
+        start = (page - 1) * per_page
+        end = start + per_page
+        total = len(routines)
+        page_routines = routines[start:end]
+        for r in page_routines:
+            if isinstance(r.get('_id'), ObjectId):
+                r['_id'] = str(r['_id'])
+        return jsonify({'routines': page_routines, 'total': total, 'page': page, 'per_page': per_page})
+    except Exception:
+        return jsonify({'routines': [], 'total': 0, 'page': 1, 'per_page': 10})
+
+
+@app.route('/add_plan', methods=['POST'])
+@login_required
+def add_plan():
+    data = request.get_json()
+    title = data.get('title')
+    date = data.get('date')
+    time = data.get('time')
+    if not title or not date:
+        return jsonify({'success': False, 'message': 'Missing plan data.'}), 400
+    plan_obj = {'_id': ObjectId(), 'title': title, 'date': date, 'time': time, 'status': 'pending'}
+    try:
+        db.users.update_one({'_id': ObjectId(current_user.id)}, {'$push': {'plans': plan_obj}})
+        return jsonify({'success': True, 'plan': str(plan_obj['_id'])}), 201
+    except Exception:
+        return jsonify({'success': False, 'message': 'Database error.'}), 500
+
+
+@app.route('/edit_plan/<plan_id>', methods=['PUT'])
+@login_required
+def edit_plan(plan_id):
+    data = request.get_json()
+    title = data.get('title')
+    date = data.get('date')
+    time = data.get('time')
+    status = data.get('status')
+    if not title or not date:
+        return jsonify({'success': False, 'message': 'Missing plan data.'}), 400
+    update_fields = {
+        'plans.$.title': title,
+        'plans.$.date': date,
+        'plans.$.time': time
+    }
+    if status:
+        update_fields['plans.$.status'] = status
+    try:
+        db.users.update_one({'_id': ObjectId(current_user.id), 'plans._id': ObjectId(plan_id)}, {'$set': update_fields})
+        return jsonify({'success': True, 'message': 'Plan updated successfully.'}), 200
+    except Exception:
+        return jsonify({'success': False, 'message': 'Database error.'}), 500
+
+
+@app.route('/delete_plan/<plan_id>', methods=['DELETE'])
+@login_required
+def delete_plan(plan_id):
+    try:
+        db.users.update_one({'_id': ObjectId(current_user.id)}, {'$pull': {'plans': {'_id': ObjectId(plan_id)}}})
+        return jsonify({'success': True, 'message': 'Plan deleted successfully.'}), 200
+    except Exception:
+        return jsonify({'success': False, 'message': 'Database error.'}), 500
+
+
+@app.route('/api/my_plans')
+@login_required
+def api_my_plans():
+    try:
+        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
+        plans = user_doc.get('plans', [])
+        try:
+            page = int(request.args.get('page', 1))
+            per_page = int(request.args.get('per_page', 10))
+        except Exception:
+            page = 1; per_page = 10
+        start = (page - 1) * per_page
+        end = start + per_page
+        total = len(plans)
+        page_plans = plans[start:end]
+        for p in page_plans:
+            if isinstance(p.get('_id'), ObjectId):
+                p['_id'] = str(p['_id'])
+        return jsonify({'plans': page_plans, 'total': total, 'page': page, 'per_page': per_page})
+    except Exception:
+        return jsonify({'plans': [], 'total': 0, 'page': 1, 'per_page': 10})
+
+
+@app.route('/api/dashboard_metrics')
+@login_required
+def api_dashboard_metrics():
+    try:
+        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
+    except Exception:
+        return jsonify({'success': False, 'message': 'DB error'}), 500
+
+    tasks = user_doc.get('tasks', []) if user_doc else []
+    routines = user_doc.get('routines', []) if user_doc else []
+    plans = user_doc.get('plans', []) if user_doc else []
+
+    total_tasks = len(tasks)
+    total_routines = len(routines)
+    total_plans = len(plans)
+
+    completed_tasks = sum(1 for t in tasks if t.get('status') == 'completed')
+    pending_tasks = total_tasks - completed_tasks
+
+    completed_routines = sum(1 for r in routines if r.get('status') == 'completed')
+    pending_routines = total_routines - completed_routines
+
+    # tasks per day for next 7 days
+    today = datetime.date.today()
+    tasks_by_day = []
+    for i in range(7):
+        d = today + datetime.timedelta(days=i)
+        ds = d.isoformat()
+        count = sum(1 for t in tasks if t.get('deadline_date') == ds)
+        tasks_by_day.append({'date': ds, 'count': count})
+
+    return jsonify({
+        'success': True,
+        'totals': {'tasks': total_tasks, 'routines': total_routines, 'plans': total_plans},
+        'status_counts': {'tasks': {'completed': completed_tasks, 'pending': pending_tasks}, 'routines': {'completed': completed_routines, 'pending': pending_routines}},
+        'tasks_by_day': tasks_by_day
+    })
+
+
+@app.route('/api/calendar_events')
+@login_required
+def api_calendar_events():
+    try:
+        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
+    except Exception:
+        return jsonify({'events': []})
+
+    events = []
+    # routines as recurring events (daysOfWeek: every day if not specified)
+    routines = user_doc.get('routines', []) if user_doc else []
+    for r in routines:
+        days = r.get('daysOfWeek', None)
+        if days is None:
+            days = [0,1,2,3,4,5,6]
+        events.append({
+            'id': str(r.get('_id')), 'title': f"{r.get('name')} (Routine)",
+            'daysOfWeek': days, 'startTime': r.get('start_time'), 'endTime': r.get('end_time'), 'color':'#cc0000'
+        })
+
+    # tasks and plans as single events
+    tasks = user_doc.get('tasks', []) if user_doc else []
+    for t in tasks:
+        if not t.get('deadline_date'):
+            continue
+        start = t['deadline_date']
+        if t.get('deadline_time'):
+            start = f"{start}T{t.get('deadline_time')}"
+        events.append({'id': str(t.get('_id')), 'title': f"{t.get('name')} (Task)", 'start': start, 'allDay': not bool(t.get('deadline_time')), 'color':'#000000'})
+
+    plans = user_doc.get('plans', []) if user_doc else []
+    for p in plans:
+        if not p.get('date'):
+            continue
+        start = p['date']
+        if p.get('time'):
+            start = f"{start}T{p.get('time')}"
+        events.append({'id': str(p.get('_id')), 'title': f"{p.get('title')} (Plan)", 'start': start, 'allDay': not bool(p.get('time')), 'color':'#000000'})
+
+    return jsonify({'events': events})
+
 @app.route('/verify_email/<token>')
 def verify_email(token):
+    # First, try to find a pending registration with this token
+    try:
+        pending = db.pending_users.find_one({'verification_token': token})
+    except Exception as e:
+        flash('Database connection error. Please ensure MongoDB is running.')
+        return redirect(url_for('register'))
+
+    if pending:
+        if pending['token_expiration'] < datetime.datetime.utcnow():
+            flash('Verification token has expired. Please register again.')
+            try:
+                db.pending_users.delete_one({'_id': pending['_id']})
+            except Exception:
+                pass
+            return redirect(url_for('register'))
+
+        # Move pending to users collection as verified
+        user_doc = {
+            'username': pending['username'],
+            'email': pending['email'],
+            'password_hash': pending['password_hash'],
+            'is_verified': True,
+            'verification_token': None,
+            'token_expiration': None,
+            'routines': [],
+            'tasks': [],
+            'created_at': datetime.datetime.utcnow()
+        }
+        try:
+            db.users.insert_one(user_doc)
+            db.pending_users.delete_one({'_id': pending['_id']})
+        except Exception as e:
+            flash('Database connection error. Please ensure MongoDB is running.')
+            return redirect(url_for('register'))
+        flash('Your email has been verified! Registration is complete — you can now log in.')
+        return redirect(url_for('login'))
+
+    # If not in pending, fall back to existing users (maybe already created)
     try:
         user = db.users.find_one({'verification_token': token})
     except Exception as e:
@@ -308,7 +640,7 @@ def verify_email(token):
     if user['token_expiration'] < datetime.datetime.utcnow():
         flash('Verification token has expired. Please register again.')
         try:
-            db.users.delete_one({'_id': user['_id']}) # Optionally delete expired unverified accounts
+            db.users.delete_one({'_id': user['_id']})
         except Exception as e:
             pass
         return redirect(url_for('register'))
@@ -372,7 +704,7 @@ def edit_routine(routine_id):
 
     try:
         db.users.update_one(
-            {'_id': current_user.id, 'routines._id': ObjectId(routine_id)},
+            {'_id': ObjectId(current_user.id), 'routines._id': ObjectId(routine_id)},
             {'$set': update_fields}
         )
     except Exception as e:
@@ -384,7 +716,7 @@ def edit_routine(routine_id):
 def delete_routine(routine_id):
     try:
         db.users.update_one(
-            {'_id': current_user.id},
+            {'_id': ObjectId(current_user.id)},
             {'$pull': {'routines': {'_id': ObjectId(routine_id)}}}
         )
     except Exception as e:
@@ -413,7 +745,7 @@ def add_task():
 
     try:
         db.users.update_one(
-            {'_id': current_user.id},
+            {'_id': ObjectId(current_user.id)},
             {'$push': {'tasks': new_task}}
         )
     except Exception as e:
@@ -442,7 +774,7 @@ def edit_task(task_id):
 
     try:
         db.users.update_one(
-            {'_id': current_user.id, 'tasks._id': ObjectId(task_id)},
+            {'_id': ObjectId(current_user.id), 'tasks._id': ObjectId(task_id)},
             {'$set': update_fields}
         )
     except Exception as e:
@@ -454,7 +786,7 @@ def edit_task(task_id):
 def delete_task(task_id):
     try:
         db.users.update_one(
-            {'_id': current_user.id},
+            {'_id': ObjectId(current_user.id)},
             {'$pull': {'tasks': {'_id': ObjectId(task_id)}}}
         )
     except Exception as e:
