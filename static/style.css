@@ -14,6 +14,9 @@
     --link-color-dark: #cc0000;
     --button-bg-dark: #cc0000;
     --button-hover-dark: #a00000;
+    --sidebar-bg-dark: #cc0000; /* Red for sidebar */
+    --sidebar-text-dark: #f5f5f5;
+    --login-box-bg-dark: #333333; /* Darker background for login box */
 
     --bg-color-light: #f5f5f5;
     --text-color-light: #1a1a1a;
@@ -26,6 +29,9 @@
     --link-color-light: #cc0000;
     --button-bg-light: #cc0000;
     --button-hover-light: #a00000;
+    --sidebar-bg-light: #cc0000; /* Red for sidebar */
+    --sidebar-text-light: #1a1a1a;
+    --login-box-bg-light: #ffffff;
 }
 
 body {
@@ -36,6 +42,9 @@ body {
     background-color: var(--bg-color-dark);
     color: var(--text-color-dark);
     transition: background-color 0.3s, color 0.3s;
+    min-height: 100vh; /* Ensure body takes full viewport height */
+    display: flex; /* Use flexbox for full page layouts */
+    flex-direction: column;
 }
 
 body.light-mode {
@@ -53,100 +62,274 @@ body.light-mode h1, body.light-mode h2, body.light-mode h3, body.light-mode h4, 
     color: var(--link-color-light);
 }
 
-header {
-    background-color: var(--header-bg-dark);
-    color: var(--text-color-dark);
-    padding: 1.5rem 1rem;
-    text-align: center;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
-    transition: background-color 0.3s, color 0.3s;
+/* Removed old header/nav styling as they are replaced by new structures */
+header, nav, main, footer { /* Reset some default styles to avoid conflicts */
+    /* Add specific reset properties if needed, e.g., margin: 0; padding: 0; */
 }
 
-body.light-mode header {
-    background-color: var(--header-bg-light);
+
+/* --- Welcome/Login/Register Page Styling --- */
+body.welcome-page {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background-color: var(--bg-color-dark); /* Dark background for the whole page */
+    color: var(--text-color-dark);
+    text-align: center;
+}
+
+.welcome-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.welcome-header {
+    font-size: 3em;
+    color: var(--header-bg-dark); /* Red color for the header */
+    margin-bottom: 30px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.login-box {
+    background-color: var(--login-box-bg-dark);
+    padding: 40px;
+    border-radius: 10px;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.6);
+    max-width: 400px;
+    width: 90%;
+    margin: 0 auto;
+    color: var(--text-color-dark); /* White text */
+}
+
+body.light-mode .login-box {
+    background-color: var(--login-box-bg-light);
     color: var(--text-color-light);
 }
 
-header h1 {
-    margin: 0;
-    color: inherit;
+.login-header {
+    font-size: 2em;
+    color: var(--header-bg-dark); /* Red color for login/register header */
+    margin-bottom: 25px;
 }
 
-nav {
+.input-group {
+    margin-bottom: 20px;
+    text-align: left;
+}
+
+.input-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 700;
+    color: var(--text-color-dark); /* White text for labels */
+}
+
+body.light-mode .input-group label {
+    color: var(--text-color-light);
+}
+
+.input-group input[type="email"],
+.input-group input[type="password"],
+.input-group input[type="text"] {
+    width: calc(100% - 20px);
+    padding: 12px 10px;
+    border: 1px solid var(--input-border-dark);
+    border-radius: 5px;
+    background-color: var(--input-bg-dark);
+    color: var(--text-color-dark);
+    font-size: 1rem;
+}
+
+body.light-mode .input-group input {
+    border: 1px solid var(--input-border-light);
+    background-color: var(--input-bg-light);
+    color: var(--text-color-light);
+}
+
+.auth-button {
+    background-color: var(--button-bg-dark);
+    color: var(--text-color-dark);
+    padding: 12px 25px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    font-weight: 700;
+    transition: background-color 0.3s ease;
+    width: 100%;
+    margin-top: 15px;
+}
+
+body.light-mode .auth-button {
+    background-color: var(--button-bg-light);
+    color: var(--text-color-light);
+}
+
+.auth-button:hover {
+    background-color: var(--button-hover-dark);
+}
+
+.signup-link, .forgot-password-link {
+    margin-top: 20px;
+    font-size: 0.95em;
+    color: var(--text-color-dark); /* White text */
+}
+
+body.light-mode .signup-link, body.light-mode .forgot-password-link {
+    color: var(--text-color-light);
+}
+
+.signup-link a, .forgot-password-link a {
+    color: var(--link-color-dark); /* Red link */
+    font-weight: 700;
+}
+
+body.light-mode .signup-link a, body.light-mode .forgot-password-link a {
+    color: var(--link-color-light);
+}
+
+
+/* --- Dashboard Layout Styling --- */
+.dashboard-container {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    max-width: 800px;
-    margin: 10px auto 0 auto;
+    min-height: 100vh;
+    width: 100%;
 }
 
-nav ul {
+.sidebar {
+    width: 250px; /* Fixed width for sidebar */
+    background-color: var(--sidebar-bg-dark); /* Red background */
+    color: var(--sidebar-text-dark); /* White text */
+    padding: 20px;
+    box-shadow: 2px 0 5px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: background-color 0.3s, color 0.3s;
+}
+
+body.light-mode .sidebar {
+    background-color: var(--sidebar-bg-light);
+    color: var(--sidebar-text-light);
+}
+
+.sidebar-header {
+    font-size: 2em;
+    margin-bottom: 40px;
+    color: var(--sidebar-text-dark); /* White for "ROUTINE HUB" */
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+body.light-mode .sidebar-header {
+    color: var(--sidebar-text-light);
+}
+
+.sidebar-nav ul {
     list-style: none;
     padding: 0;
     margin: 0;
-    display: flex;
+    width: 100%;
 }
 
-nav ul li {
-    display: inline-block;
-    margin: 0 15px;
+.sidebar-nav li {
+    margin-bottom: 20px;
 }
 
-nav ul li a {
-    color: var(--text-color-dark);
-    text-decoration: none;
-    font-weight: 700;
-    transition: color 0.3s ease;
-}
-
-body.light-mode nav ul li a {
-    color: var(--text-color-light);
-}
-
-nav ul li a:hover {
-    color: var(--button-hover-dark); /* Darker red on hover */
-}
-
-main {
-    padding: 40px 20px;
-    max-width: 800px;
-    margin: 20px auto;
-    background-color: var(--main-bg-dark);
+.sidebar-nav .nav-button {
+    display: block;
+    background-color: transparent;
+    color: var(--sidebar-text-dark); /* White text */
+    padding: 15px 20px;
+    border: 2px solid var(--sidebar-text-dark); /* White border */
     border-radius: 8px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    text-align: center;
+    text-decoration: none;
+    font-size: 1.1em;
+    font-weight: 700;
+    transition: background-color 0.3s ease, color 0.3s, border-color 0.3s;
+    width: 100%;
+    box-sizing: border-box; /* Include padding and border in the element's total width and height */
+}
+
+body.light-mode .sidebar-nav .nav-button {
+    color: var(--sidebar-text-light);
+    border: 2px solid var(--sidebar-text-light);
+}
+
+
+.sidebar-nav .nav-button:hover,
+.sidebar-nav .nav-button.active {
+    background-color: var(--sidebar-text-dark); /* White background on hover/active */
+    color: var(--sidebar-bg-dark); /* Red text on hover/active */
+    border-color: var(--sidebar-text-dark);
+}
+
+body.light-mode .sidebar-nav .nav-button:hover,
+body.light-mode .sidebar-nav .nav-button.active {
+    background-color: var(--sidebar-text-light);
+    color: var(--sidebar-bg-light);
+    border-color: var(--sidebar-text-light);
+}
+
+
+.content-area {
+    flex-grow: 1; /* Take remaining space */
+    padding: 40px;
+    background-color: var(--main-bg-dark);
+    color: var(--text-color-dark);
+    overflow-y: auto; /* Enable scrolling for content if it overflows */
     transition: background-color 0.3s, color 0.3s;
 }
 
-body.light-mode main {
+body.light-mode .content-area {
     background-color: var(--main-bg-light);
     color: var(--text-color-light);
 }
 
-footer {
-    background-color: var(--footer-bg-dark);
-    color: var(--text-color-dark);
-    text-align: center;
-    padding: 1rem;
-    position: relative;
-    bottom: 0;
-    width: 100%;
-    margin-top: 40px;
-    box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.2);
-    transition: background-color 0.3s, color 0.3s;
+.action-buttons {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 30px;
+    justify-content: center;
 }
 
-body.light-mode footer {
-    background-color: var(--footer-bg-light);
+.add-button {
+    background-color: var(--button-bg-dark); /* Red background */
+    color: var(--text-color-dark); /* White text */
+    padding: 15px 30px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1.2em;
+    font-weight: 700;
+    transition: background-color 0.3s ease;
+    text-transform: uppercase;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+}
+
+body.light-mode .add-button {
+    background-color: var(--button-bg-light);
     color: var(--text-color-light);
 }
 
-/* Form Styling */
+.add-button:hover {
+    background-color: var(--button-hover-dark); /* Darker red on hover */
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+}
+
+/* Form Styling - Adjust for dashboard context */
 form {
     background-color: var(--form-bg-dark);
-    padding: 20px;
-    border-radius: 5px;
-    margin-top: 20px;
-    transition: background-color 0.3s;
+    padding: 25px;
+    border-radius: 8px;
+    margin-top: 25px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 body.light-mode form {
@@ -154,12 +337,12 @@ body.light-mode form {
 }
 
 form div {
-    margin-bottom: 15px;
+    margin-bottom: 18px;
 }
 
 form label {
     display: block;
-    margin-bottom: 5px;
+    margin-bottom: 8px;
     color: var(--text-color-dark);
     font-weight: 700;
 }
@@ -174,39 +357,94 @@ form input[type="password"],
 form input[type="date"],
 form input[type="time"],
 select {
-    width: calc(100% - 20px); /* Adjust for padding */
-    padding: 10px;
+    width: calc(100% - 24px); /* Adjust for padding and border */
+    padding: 12px;
     border: 1px solid var(--input-border-dark);
-    border-radius: 4px;
+    border-radius: 5px;
     background-color: var(--input-bg-dark);
     color: var(--text-color-dark);
-    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+    font-size: 1rem;
 }
 
-body.light-mode form input[type="text"],
-body.light-mode form input[type="email"],
-body.light-mode form input[type="password"],
-body.light-mode form input[type="date"],
-body.light-mode form input[type="time"],
+body.light-mode form input,
 body.light-mode select {
     border: 1px solid var(--input-border-light);
     background-color: var(--input-bg-light);
     color: var(--text-color-light);
 }
 
-form input[type="text"]:focus,
-form input[type="email"]:focus,
-form input[type="password"]:focus,
-form input[type="date"]:focus,
-form input[type="time"]:focus,
+form input:focus,
 select:focus {
     border-color: var(--link-color-dark);
     outline: none;
 }
 
-form button,
-#theme-toggle {
-    background-color: var(--button-bg-dark); /* Red button */
+form button[type="submit"] {
+    background-color: var(--button-bg-dark);
+    color: var(--text-color-dark);
+    padding: 12px 25px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1.1rem;
+    font-weight: 700;
+    transition: background-color 0.3s ease;
+    margin-top: 15px;
+}
+
+body.light-mode form button[type="submit"] {
+    background-color: var(--button-bg-light);
+    color: var(--text-color-light);
+}
+
+form button[type="submit"]:hover {
+    background-color: var(--button-hover-dark);
+}
+
+/* Lists for Routines/Tasks/Suggestions */
+ul#routine-list, ul#task-list, ul#ai-suggestions-list {
+    list-style: none;
+    padding: 0;
+    margin-top: 20px;
+}
+
+ul#routine-list li, ul#task-list li, ul#ai-suggestions-list li {
+    background-color: var(--form-bg-dark);
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+}
+
+body.light-mode ul#routine-list li, body.light-mode ul#task-list li, body.light-mode ul#ai-suggestions-list li {
+    background-color: var(--form-bg-light);
+}
+
+ul#routine-list li button, ul#task-list li button {
+    margin-left: 10px;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    background-color: var(--button-bg-dark);
+    color: var(--text-color-dark);
+    transition: background-color 0.3s ease;
+}
+
+body.light-mode ul#routine-list li button, body.light-mode ul#task-list li button {
+    background-color: var(--button-bg-light);
+    color: var(--text-color-light);
+}
+
+ul#routine-list li button:hover, ul#task-list li button:hover {
+    background-color: var(--button-hover-dark);
+}
+
+#get-suggestions-btn {
+    background-color: var(--button-bg-dark);
     color: var(--text-color-dark);
     padding: 10px 20px;
     border: none;
@@ -215,17 +453,40 @@ form button,
     font-size: 1rem;
     font-weight: 700;
     transition: background-color 0.3s ease, color 0.3s;
+    margin-top: 20px;
 }
 
-body.light-mode form button,
-body.light-mode #theme-toggle {
+body.light-mode #get-suggestions-btn {
     background-color: var(--button-bg-light);
     color: var(--text-color-light);
 }
 
-form button:hover,
-#theme-toggle:hover {
-    background-color: var(--button-hover-dark); /* Darker red on hover */
+#get-suggestions-btn:hover {
+    background-color: var(--button-hover-dark);
+}
+
+/* FullCalendar adjustments for theme */
+.fc .fc-button-primary {
+    background-color: var(--button-bg-dark);
+    color: var(--text-color-dark);
+    border-color: var(--button-bg-dark);
+}
+
+.fc .fc-button-primary:hover {
+    background-color: var(--button-hover-dark);
+    border-color: var(--button-hover-dark);
+}
+
+.fc-event {
+    background-color: var(--link-color-dark) !important; /* Red for events */
+    border-color: var(--link-color-dark) !important;
+    color: var(--text-color-dark) !important;
+}
+
+body.light-mode .fc-event {
+    background-color: var(--link-color-light) !important;
+    border-color: var(--link-color-light) !important;
+    color: var(--text-color-light) !important;
 }
 
 /* Flash messages */
@@ -258,26 +519,24 @@ a:hover {
     text-decoration: underline;
 }
 
-/* FullCalendar adjustments for theme */
-.fc .fc-button-primary {
+/* General button styling (for theme toggle if it's still used somewhere else) */
+#theme-toggle {
     background-color: var(--button-bg-dark);
     color: var(--text-color-dark);
-    border-color: var(--button-bg-dark);
+    padding: 10px 20px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 1rem;
+    font-weight: 700;
+    transition: background-color 0.3s ease, color 0.3s;
 }
 
-.fc .fc-button-primary:hover {
+body.light-mode #theme-toggle {
+    background-color: var(--button-bg-light);
+    color: var(--text-color-light);
+}
+
+#theme-toggle:hover {
     background-color: var(--button-hover-dark);
-    border-color: var(--button-hover-dark);
-}
-
-.fc-event {
-    background-color: var(--link-color-dark) !important; /* Red for events */
-    border-color: var(--link-color-dark) !important;
-    color: var(--text-color-dark) !important;
-}
-
-body.light-mode .fc-event {
-    background-color: var(--link-color-light) !important;
-    border-color: var(--link-color-light) !important;
-    color: var(--text-color-light) !important;
 }

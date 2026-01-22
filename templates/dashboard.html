@@ -8,114 +8,211 @@
     <link rel="stylesheet" href="https://unpkg.com/fullcalendar@5.11.3/main.min.css">
 </head>
 <body>
-    <header>
-        <h1>Routine Hub</h1>
-        <nav>
-            <ul>
-                <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
-                <li><a href="{{ url_for('logout') }}">Logout</a></li>
-            </ul>
-        </nav>
-    </header>
-    <main>
-        <h2>Welcome, {{ user.username }}!</h2>
+    <div class="dashboard-container">
+        <aside class="sidebar">
+            <h1 class="sidebar-header">ROUTINE HUB</h1>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li><a href="#" class="nav-button" data-section="plans">PLANS</a></li>
+                    <li><a href="#" class="nav-button" data-section="routines">ROUTINE</a></li>
+                    <li><a href="#" class="nav-button" data-section="tasks">TASKS</a></li>
+                </ul>
+            </nav>
+        </aside>
+        <main class="content-area">
+            <h2>Welcome, {{ user.username }}!</h2>
 
-        <h3>Add New Routine</h3>
-        <form id="add-routine-form">
-            <div>
-                <label for="routine-name">Routine Name:</label>
-                <input type="text" id="routine-name" name="name" required>
+            <div class="action-buttons">
+                <button id="show-add-routine-form-btn" class="add-button">ADD ROUTINE</button>
+                <button id="show-add-task-form-btn" class="add-button">ADD TASK</button>
             </div>
-            <div>
-                <label for="routine-start-time">Start Time:</label>
-                <input type="time" id="routine-start-time" name="start_time" required>
-            </div>
-            <div>
-                <label for="routine-end-time">End Time:</label>
-                <input type="time" id="routine-end-time" name="end_time" required>
-            </div>
-            <button type="submit">Add Routine</button>
-        </form>
 
-        <h3>Your Routines</h3>
-        <select id="routine-status-filter">
-            <option value="all">All Routines</option>
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-        </select>
-        <ul id="routine-list">
-            {% for routine in user.routines %}
-                <li data-status="{{ routine.status }}">
-                    {{ routine.name }} ({{ routine.start_time }} - {{ routine.end_time }}) - Status: {{ routine.status.capitalize() }}
-                    <button onclick="editRoutine('{{ routine._id }}', '{{ routine.name }}', '{{ routine.start_time }}', '{{ routine.end_time }}', '{{ routine.status }}')">Edit</button>
-                    <button onclick="deleteRoutine('{{ routine._id }}')">Delete</button>
-                </li>
-            {% endfor %}
-        </ul>
-
-        <h3>Add New Task</h3>
-        <form id="add-task-form">
-            <div>
-                <label for="task-name">Task Name:</label>
-                <input type="text" id="task-name" name="name" required>
+            <div id="add-routine-section" style="display:none;">
+                <h3>Add New Routine</h3>
+                <form id="add-routine-form-element">
+                    <div>
+                        <label for="routine-name">Routine Name:</label>
+                        <input type="text" id="routine-name" name="name" required>
+                    </div>
+                    <div>
+                        <label for="routine-start-time">Start Time:</label>
+                        <input type="time" id="routine-start-time" name="start_time" required>
+                    </div>
+                    <div>
+                        <label for="routine-end-time">End Time:</label>
+                        <input type="time" id="routine-end-time" name="end_time" required>
+                    </div>
+                    <button type="submit">Add Routine</button>
+                </form>
             </div>
-            <div>
-                <label for="task-deadline-date">Deadline Date:</label>
-                <input type="date" id="task-deadline-date" name="deadline_date" required>
+
+            <div id="your-routines-section">
+                <h3>Your Routines</h3>
+                <select id="routine-status-filter">
+                    <option value="all">All Routines</option>
+                    <option value="pending">Pending</option>
+                    <option value="completed">Completed</option>
+                </select>
+                <ul id="routine-list">
+                    {% for routine in user.routines %}
+                        <li data-status="{{ routine.status }}" data-id="{{ routine._id }}" data-name="{{ routine.name }}" data-start-time="{{ routine.start_time }}" data-end-time="{{ routine.end_time }}">
+                            {{ routine.name }} ({{ routine.start_time }} - {{ routine.end_time }}) - Status: {{ routine.status.capitalize() }}
+                            <button class="edit-routine-btn">Edit</button>
+                            <button class="delete-routine-btn">Delete</button>
+                        </li>
+                    {% endfor %}
+                </ul>
             </div>
-            <div>
-                <label for="task-deadline-time">Deadline Time (Optional):</label>
-                <input type="time" id="task-deadline-time" name="deadline_time">
+
+            <div id="add-task-section" style="display:none;">
+                <h3>Add New Task</h3>
+                <form id="add-task-form">
+                    <div>
+                        <label for="task-name">Task Name:</label>
+                        <input type="text" id="task-name" name="name" required>
+                    </div>
+                    <div>
+                        <label for="task-deadline-date">Deadline Date:</label>
+                        <input type="date" id="task-deadline-date" name="deadline_date" required>
+                    </div>
+                    <div>
+                        <label for="task-deadline-time">Deadline Time (Optional):</label>
+                        <input type="time" id="task-deadline-time" name="deadline_time">
+                    </div>
+                    <button type="submit">Add Task</button>
+                </form>
             </div>
-            <button type="submit">Add Task</button>
-        </form>
 
-        <h3>Your Tasks</h3>
-        <select id="task-status-filter">
-            <option value="all">All Tasks</option>
-            <option value="pending">Pending</option>
-            <option value="completed">Completed</option>
-        </select>
-        <ul id="task-list">
-            {% for task in user.tasks %}
-                <li data-status="{{ task.status }}">
-                    {{ task.name }} ({{ task.deadline_date }} {% if task.deadline_time %}{{ task.deadline_time }}{% endif %}) - Status: {{ task.status.capitalize() }}
-                    <button onclick="editTask('{{ task._id }}', '{{ task.name }}', '{{ task.deadline_date }}', '{{ task.deadline_time | default('', true) }}', '{{ task.status }}')">Edit</button>
-                    <button onclick="deleteTask('{{ task._id }}')">Delete</button>
-                </li>
-            {% endfor %}
-        </ul>
+            <div id="your-tasks-section">
+                <h3>Your Tasks</h3>
+                <select id="task-status-filter">
+                    <option value="all">All Tasks</option>
+                    <option value="pending">Pending</option>
+                    <option value="completed">Completed</option>
+                </select>
+                <ul id="task-list">
+                    {% for task in user.tasks %}
+                        <li data-status="{{ task.status }}" data-id="{{ task._id }}" data-name="{{ task.name }}" data-deadline-date="{{ task.deadline_date }}" data-deadline-time="{{ task.deadline_time | default('', true) }}">
+                            {{ task.name }} ({{ task.deadline_date }} {% if task.deadline_time %}{{ task.deadline_time }}{% endif %}) - Status: {{ task.status.capitalize() }}
+                            <button class="edit-task-btn">Edit</button>
+                            <button class="delete-task-btn">Delete</button>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
 
-        <h3>AI-Powered Suggestions</h3>
-        <button id="get-suggestions-btn">Get AI Suggestions</button>
-        <ul id="ai-suggestions-list"></ul>
+            <div id="ai-suggestions-section">
+                <h3>AI-Powered Suggestions</h3>
+                <button id="get-suggestions-btn">Get AI Suggestions</button>
+                <ul id="ai-suggestions-list"></ul>
+            </div>
 
-        <div id='calendar'></div>
-    </main>
+            <div id='calendar'></div>
+        </main>
+    </div>
     <footer>
         <p>&copy; 2026 Routine Hub</p>
     </footer>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
+            // Theme toggle logic (removed from dashboard as button is no longer present)
+            const body = document.body;
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme) {
+                body.classList.add(savedTheme);
+            } else {
+                body.classList.add('dark-mode'); // Default to dark mode
+            }
+            // Note: themeToggle is not present in the new dashboard header.
+            // If you want theme toggle on dashboard, you'll need to add it to dashboard.html
+
+            // Function to show a specific content section and hide others
+            function showContentSection(sectionId) {
+                // Hide all content sections initially
+                document.getElementById('add-routine-section').style.display = 'none';
+                document.getElementById('your-routines-section').style.display = 'none';
+                document.getElementById('add-task-section').style.display = 'none';
+                document.getElementById('your-tasks-section').style.display = 'none';
+                document.getElementById('ai-suggestions-section').style.display = 'none';
+                document.getElementById('calendar').style.display = 'none';
+                
+                // Show the requested section(s)
+                if (sectionId === 'routines') {
+                    document.getElementById('your-routines-section').style.display = 'block';
+                } else if (sectionId === 'tasks') {
+                    document.getElementById('your-tasks-section').style.display = 'block';
+                } else if (sectionId === 'plans') {
+                    alert('Plans functionality coming soon!');
+                } else if (sectionId === 'suggestions') {
+                    document.getElementById('ai-suggestions-section').style.display = 'block';
+                } else if (sectionId === 'calendar_view') {
+                    document.getElementById('calendar').style.display = 'block';
+                    calendar.render(); // Re-render calendar when shown
+                }
+
+                // Hide any visible add forms when switching main sections
+                document.getElementById('add-routine-form-element').style.display = 'none';
+                document.getElementById('add-task-form-element').style.display = 'none';
+
+                // Update active state of sidebar buttons
+                document.querySelectorAll('.sidebar-nav .nav-button').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                const activeButton = document.querySelector(`.sidebar-nav .nav-button[data-section="${sectionId}"]`);
+                if (activeButton) {
+                    activeButton.classList.add('active');
+                }
+            }
+
+            // Function to toggle the visibility of an add form
+            window.toggleAddForm = function(formId) {
+                const form = document.getElementById(formId);
+                if (form.style.display === 'none' || form.style.display === '') {
+                    form.style.display = 'block';
+                } else {
+                    form.style.display = 'none';
+                }
+            };
+            
+            // --- Event Listeners for Sidebar Navigation ---
+            document.querySelector('.sidebar-nav ul').addEventListener('click', function(e) {
+                if (e.target.tagName === 'A' && e.target.classList.contains('nav-button')) {
+                    e.preventDefault();
+                    const sectionId = e.target.dataset.section;
+                    showContentSection(sectionId);
+                }
+            });
+
+            // --- Event Listeners for Action Buttons (Add Routine/Task) ---
+            document.getElementById('show-add-routine-form-btn').addEventListener('click', function() {
+                toggleAddForm('add-routine-form-element');
+            });
+
+            document.getElementById('show-add-task-form-btn').addEventListener('click', function() {
+                toggleAddForm('add-task-form-element');
+            });
+
+
+            // Initial view: Show routines section on load
+            showContentSection('routines');
+
             var calendarEl = document.getElementById('calendar');
-            var routines = {{ user.routines | tojson }};
+            var routines = JSON.parse('{{ user.routines | tojson | safe }}');
 
             var events = routines.map(function(routine) {
-                // For routines, we assume they are daily. FullCalendar needs a date.
-                // We'll use the current date for display purposes, but only time matters for routine logic.
-                var today = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+                var today = new Date().toISOString().slice(0, 10);
                 return {
-                    id: routine._id, // Use _id from MongoDB
+                    id: routine._id,
                     title: routine.name + ' (Routine)',
                     startTime: routine.start_time,
                     endTime: routine.end_time,
                     daysOfWeek: [0, 1, 2, 3, 4, 5, 6],
                     display: 'auto',
-                    color: '#cc0000' // Red for routines
+                    color: '#cc0000'
                 };
             });
 
-            var tasks = {{ user.tasks | tojson }};
+            var tasks = JSON.parse('{{ user.tasks | tojson | safe }}');
             tasks.forEach(function(task) {
                 var task_start = task.deadline_date;
                 if (task.deadline_time) {
@@ -126,7 +223,7 @@
                     title: task.name + ' (Task)',
                     start: task_start,
                     allDay: !task.deadline_time,
-                    color: '#000000' // Black for tasks
+                    color: '#000000'
                 });
             });
 
@@ -159,6 +256,46 @@
             });
             calendar.render();
 
+            // Event delegation for Routine List
+            document.getElementById('routine-list').addEventListener('click', function(e) {
+                const target = e.target;
+                const listItem = target.closest('li');
+
+                if (!listItem) return;
+
+                const routineId = listItem.dataset.id;
+                const name = listItem.dataset.name;
+                const startTime = listItem.dataset.startTime;
+                const endTime = listItem.dataset.endTime;
+                const status = listItem.dataset.status;
+
+                if (target.classList.contains('edit-routine-btn')) {
+                    openEditRoutineModal(routineId, name, startTime, endTime, status);
+                } else if (target.classList.contains('delete-routine-btn')) {
+                    deleteRoutine(routineId);
+                }
+            });
+
+            // Event delegation for Task List
+            document.getElementById('task-list').addEventListener('click', function(e) {
+                const target = e.target;
+                const listItem = target.closest('li');
+
+                if (!listItem) return;
+
+                const taskId = listItem.dataset.id;
+                const name = listItem.dataset.name;
+                const deadlineDate = listItem.dataset.deadlineDate;
+                const deadlineTime = listItem.dataset.deadlineTime || ''; // Handle optional deadlineTime
+                const status = listItem.dataset.status;
+
+                if (target.classList.contains('edit-task-btn')) {
+                    openEditTaskModal(taskId, name, deadlineDate, deadlineTime, status);
+                } else if (target.classList.contains('delete-task-btn')) {
+                    deleteTask(taskId);
+                }
+            });
+
             // Routine Status Filter
             document.getElementById('routine-status-filter').addEventListener('change', function() {
                 var selectedStatus = this.value;
@@ -186,7 +323,7 @@
             });
 
             // Add Routine Form Submission
-            document.getElementById('add-routine-form').addEventListener('submit', function(e) {
+            document.getElementById('add-routine-form-element').addEventListener('submit', function(e) {
                 e.preventDefault();
                 var formData = new FormData(this);
                 var routineData = {};
@@ -194,7 +331,7 @@
                     routineData[key] = value;
                 });
 
-                fetch('{{ url_for('add_routine') }}', {
+                fetch({{ url_for('add_routine') | tojson | safe }}, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -213,14 +350,8 @@
                 .catch(error => console.error('Error:', error));
             });
 
-            // Edit Routine Function
-            window.editRoutine = function(routineId, name, startTime, endTime, status) {
-                openEditRoutineModal(routineId, name, startTime, endTime, status);
-            };
-
             // Open Edit Routine Modal
             function openEditRoutineModal(routineId, name, startTime, endTime, status) {
-                // Create a modal dialog (you might want to use a dedicated library for this)
                 var newName = prompt('Edit Routine Name:', name);
                 var newStartTime = prompt('Edit Start Time:', startTime);
                 var newEndTime = prompt('Edit End Time:', endTime);
@@ -253,7 +384,7 @@
             }
 
             // Delete Routine Function
-            window.deleteRoutine = function(routineId) {
+            function deleteRoutine(routineId) {
                 if (confirm('Are you sure you want to delete this routine?')) {
                     fetch('/delete_routine/' + routineId, {
                         method: 'DELETE'
@@ -269,10 +400,10 @@
                     })
                     .catch(error => console.error('Error:', error));
                 }
-            };
+            }
 
             // Add Task Form Submission
-            document.getElementById('add-task-form').addEventListener('submit', function(e) {
+            document.getElementById('add-task-form-element').addEventListener('submit', function(e) {
                 e.preventDefault();
                 var formData = new FormData(this);
                 var taskData = {};
@@ -298,11 +429,6 @@
                 })
                 .catch(error => console.error('Error:', error));
             });
-
-            // Edit Task Function
-            window.editTask = function(taskId, name, deadlineDate, deadlineTime, status) {
-                openEditTaskModal(taskId, name, deadlineDate, deadlineTime, status);
-            };
 
             // Open Edit Task Modal
             function openEditTaskModal(taskId, name, deadlineDate, deadlineTime, status) {
@@ -338,7 +464,7 @@
             }
 
             // Delete Task Function
-            window.deleteTask = function(taskId) {
+            function deleteTask(taskId) {
                 if (confirm('Are you sure you want to delete this task?')) {
                     fetch('/delete_task/' + taskId, {
                         method: 'DELETE'
@@ -354,11 +480,11 @@
                     })
                     .catch(error => console.error('Error:', error));
                 }
-            };
+            }
 
             // Get AI Suggestions
             document.getElementById('get-suggestions-btn').addEventListener('click', function() {
-                fetch('{{ url_for('ai_suggestions') }}', {
+                fetch({{ url_for('ai_suggestions') | tojson | safe }}, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -383,6 +509,7 @@
                 .catch(error => console.error('Error fetching AI suggestions:', error));
             });
         });
+    </script>
     </script>
 </body>
 </html>

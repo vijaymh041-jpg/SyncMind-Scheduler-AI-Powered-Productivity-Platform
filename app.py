@@ -37,7 +37,6 @@ api_instance = TransactionalEmailsApi(ApiClient(configuration))
 
 # Configure Google Generative AI
 genai.configure(api_key=os.getenv('GOOGLE_API_KEY'))
-model = genai.GenerativeModel('gemini-pro')
 class User(UserMixin):
     def __init__(self, username, email, password_hash, is_verified=False, verification_token=None, token_expiration=None, reset_token=None, reset_token_expiration=None, routines=None, tasks=None, id=None):
         self.username = username
@@ -379,13 +378,30 @@ def ai_suggestions():
     for task in user_tasks:
         prompt += f"{task['name']} by {task['deadline_date']} {task.get('deadline_time', '')}, "
 
-    try:
-        response = model.generate_content(prompt)
-        suggestions = response.text.strip().split(',')
-        return jsonify({'success': True, 'suggestions': suggestions}), 200
-    except Exception as e:
-        print(f"Error generating AI suggestions: {e}")
-        return jsonify({'success': False, 'message': 'Error generating suggestions.'}), 500
+    # Try different models in order of preference
+    models_to_try = ['gemini-pro', 'gemini-1.5-flash', 'models/gemini-pro', 'models/gemini-1.5-flash']
+    
+    for model_name in models_to_try:
+        try:
+            current_model = genai.GenerativeModel(model_name)
+            response = current_model.generate_content(prompt)
+            suggestions = response.text.strip().split(',')
+            return jsonify({'success': True, 'suggestions': suggestions}), 200
+        except Exception as e:
+            error_msg = str(e)
+            print(f"Error with model {model_name}: {e}")
+            # If this is the last model to try, return the error
+            if model_name == models_to_try[-1]:
+                if 'does not work with your current plan' in error_msg or 'api key' in error_msg.lower() or 'Invalid Model' in error_msg:
+                    return jsonify({
+                        'success': False, 
+                        'message': 'Your API key or plan does not support these models. Please: 1) Go to Google Cloud Console, 2) Enable "Generative Language API", 3) Verify your API key has access, 4) Check your billing/quota settings.'
+                    }), 500
+                return jsonify({'success': False, 'message': f'Error generating suggestions: {error_msg}'}), 500
+            # Otherwise, try the next model
+            continue
+    
+    return jsonify({'success': False, 'message': 'Could not initialize any AI model. Please check your GOOGLE_API_KEY configuration.'}), 500
 
 
 
