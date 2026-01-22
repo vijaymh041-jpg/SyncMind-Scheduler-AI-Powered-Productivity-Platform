@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{% block title %}Routine Hub{% endblock %}</title>
+  <title>{% block title %}ROUTINE HUB{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='custom_overrides.css') }}">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="{{ url_for('static', filename='script.js') }}"></script>
   {% block head %}{% endblock %}
 </head>
@@ -13,10 +15,24 @@
   <div class="app-shell">
     <aside class="left-sidebar">
       <nav class="side-nav">
-        <a class="side-link" href="{{ url_for('dashboard') }}">DASHBOARD</a>
-        <a class="side-link" href="{{ url_for('tasks') }}">TASKS</a>
-        <a class="side-link" href="{{ url_for('routines') }}">ROUTINES</a>
-        <a class="side-link" href="{{ url_for('plan') }}">PLANS</a>
+        <a class="side-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
+            <span class="nav-icon">📊</span> DASHBOARD
+        </a>
+        <a class="side-link {% if request.endpoint == 'tasks' %}active{% endif %}" href="{{ url_for('tasks') }}">
+            <span class="nav-icon">📝</span> TASKS
+        </a>
+        <a class="side-link {% if request.endpoint == 'routines' %}active{% endif %}" href="{{ url_for('routines') }}">
+            <span class="nav-icon">🔄</span> ROUTINES
+        </a>
+        <a class="side-link {% if request.endpoint == 'plan' %}active{% endif %}" href="{{ url_for('plan') }}">
+            <span class="nav-icon">📅</span> PLANS
+        </a>
+        
+        <hr style="border: 0; border-top: 3px solid #eee; margin: 15px 0;">
+        
+        <a class="side-link" href="{{ url_for('logout') }}" style="color: #d32f2f;">
+            <span class="nav-icon">🚪</span> LOGOUT
+        </a>
       </nav>
     </aside>
 
@@ -24,8 +40,10 @@
       <header class="top-header">
         <h1 class="app-title">ROUTINE HUB</h1>
         <div class="header-right">
-          <div class="page-indicator">{{ request.endpoint|default('')|replace('_',' ')|upper() }}</div>
-          <button id="theme-toggle" class="theme-toggle-header">Toggle</button>
+          <label class="switch">
+            <input type="checkbox" id="theme-switch">
+            <span class="slider"></span>
+          </label>
         </div>
       </header>
 
@@ -34,17 +52,34 @@
       </section>
 
       <section class="content-grid">
-        <main class="main-list">
+        <main class="main-list" style="width: 100%; flex: 1;">
           {% block main %}{% endblock %}
         </main>
-        <aside class="action-column">
-          {% block actions %}{% endblock %}
-        </aside>
       </section>
-
-      <footer class="app-footer">&copy; {{ current_year if current_year is defined else 2026 }} Routine Hub</footer>
     </div>
   </div>
-    {% block extra_scripts %}{% endblock %}
-  </body>
+
+  <script>
+    const toggle = document.getElementById('theme-switch');
+    const body = document.body;
+    
+    if(localStorage.getItem('theme') === 'light'){
+      body.classList.add('light-mode');
+      if(toggle) toggle.checked = true;
+    }
+
+    if(toggle){
+      toggle.addEventListener('change', function() {
+        if(this.checked) {
+          body.classList.add('light-mode');
+          localStorage.setItem('theme', 'light');
+        } else {
+          body.classList.remove('light-mode');
+          localStorage.setItem('theme', 'dark');
+        }
+      });
+    }
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
 </html>

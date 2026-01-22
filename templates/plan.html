@@ -1,174 +1,100 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Plan - Routine Hub</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link rel="stylesheet" href="https://unpkg.com/fullcalendar@5.11.3/main.min.css">
-  <script src="https://unpkg.com/fullcalendar@5.11.3/main.min.js"></script>
-</head>
-<body>
-  {% extends 'layout.html' %}
+{% extends 'layout.html' %}
 
-  {% block title %}Plans - Routine Hub{% endblock %}
+{% block title %}PLANS{% endblock %}
 
-  {% block top_cards %}
-    <div class="card stat">PLANS CREATED TODAY<br><span>{{ todays_count }}</span></div>
-    <div class="card stat">COMPLETED<br><span>{{ completed_count }}</span></div>
-    <div class="card stat">PENDING<br><span>{{ pending_count }}</span></div>
-    <div class="card add-card">ADD PLAN<br><button class="btn" onclick="toggleAddSection('add-plan-form-wrap')">Add Plan</button></div>
-  {% endblock %}
-
-  {% block main %}
-    <div id="add-plan-form-wrap" class="card" style="display:none;">
-      <h3>Add Plan</h3>
-      <form id="add-plan-form">
-        <label>Title<input id="plan-title" type="text" name="title" required></label>
-        <label>Priority
-          <select id="plan-priority" name="priority">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
-        </label>
-        <label>Date<input id="plan-date" name="date" type="text" placeholder="Select Date" required></label>
-        <label>Time<input id="plan-time" name="time" type="text" placeholder="Select Time" required></label>
-        <div style="margin-top:.5rem"><button class="btn" type="submit">Add Plan</button> <button id="ai-plan" type="button" class="btn alt">AI Suggest</button></div>
-      </form>
+{% block top_cards %}
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">CREATED TODAY</div>
+      <div class="stat-number">{{ todays_count }}</div>
     </div>
-
-    <div class="card list-box">
-      <h3>Your Plans</h3>
-      <table class="tasks-table">
-        <thead><tr><th>Title</th><th>Date</th><th>Time</th><th>Action</th></tr></thead>
-        <tbody>
-          {% for p in plans or [] %}
-            <tr>
-              <td>{{ p.title }}</td>
-              <td>{{ p.date or '' }}</td>
-              <td>{{ p.time or '' }}</td>
-              <td>
-                <button class="btn small edit-plan" data-id="{{ p._id }}">Edit</button>
-                <button class="btn small danger del-plan" data-id="{{ p._id }}">Delete</button>
-                <button class="btn small finish-plan" data-id="{{ p._id }}">Finished</button>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">COMPLETED</div>
+      <div class="stat-number">{{ completed_count }}</div>
     </div>
-
-    <div class="card" id="plan-calendar-wrap">
-      <h3>Calendar / Reminders</h3>
-      <div id="plan-calendar" style="min-height:360px"></div>
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">PENDING</div>
+      <div class="stat-number">{{ pending_count }}</div>
     </div>
-  {% endblock %}
+    <div class="card add-card stat-card-centered" onclick="toggleAddSection('add-plan-form-wrap')" style="cursor: pointer;">
+        <div class="stat-label">ADD NEW</div>
+        <div class="stat-plus">++</div>
+    </div>
+{% endblock %}
 
-  {% block actions %}
-    <div class="card active-page-card">PLANS</div>
-    <div class="card">
-      <h4>Actions</h4>
-      <div style="margin-top:8px">
-        <button class="btn" onclick="alert('Select a plan row to edit.')">Edit Plan</button>
-        <button class="btn danger" onclick="alert('Select a plan row to delete.')">Delete Plan</button>
+{% block main %}
+  <div id="add-plan-form-wrap" class="card" style="display:none; margin-bottom: 25px;">
+    <h3>ADD NEW PLAN</h3>
+    <form id="add-plan-form">
+      <label>TITLE</label>
+      <input id="plan-title" type="text" name="title" required placeholder="E.G., MEETING">
+      <label>PRIORITY</label>
+      <select name="priority">
+        <option value="low">LOW</option>
+        <option value="medium">MEDIUM</option>
+        <option value="high">HIGH</option>
+      </select>
+      
+      <label style="margin-top: 20px; display:block;">SCHEDULE</label>
+      <div class="picker-row">
+          <div class="picker-card">
+              <h4>SELECT DATE</h4>
+              <input type="hidden" name="date" id="hidden-date">
+              <div id="inline-date-picker"></div>
+          </div>
+          <div class="picker-card">
+              <h4>SET TIME</h4>
+              <input type="hidden" name="time" id="hidden-time">
+              <div id="inline-time-picker"></div>
+          </div>
       </div>
-    </div>
-  {% endblock %}
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-  <script src="{{ url_for('static', filename='script.js') }}"></script>
-  <script>
-    flatpickr('#plan-date', { dateFormat:'Y-m-d' });
-    flatpickr('#plan-time', { enableTime:true, noCalendar:true, dateFormat:'H:i' });
 
-    async function loadPlans(page=1, per_page=8){
-      const res=await fetch(`/api/my_plans?page=${page}&per_page=${per_page}`);
-      const data=await res.json(); const ul=document.getElementById('plan-list'); ul.innerHTML='';
-      if(data.plans) data.plans.forEach(p=>{ const li=document.createElement('li'); li.innerHTML = `${p.title} - ${p.date} ${p.time} [${p.status}]` +
-        ` <button data-id="${p._id}" class="btn small edit-plan">Edit</button>` +
-        ` <button data-id="${p._id}" class="btn small danger del-plan">Delete</button>`; ul.appendChild(li); });
-      renderPagination('plans-pagination', data.page, data.per_page, data.total, loadPlans);
-      attachPlanHandlers();
-    }
+      <button class="btn" type="submit" style="margin-top: 15px; width:100%;">ADD PLAN</button>
+    </form>
+  </div>
+
+  <div class="card list-box">
+    <h3>YOUR PLANS</h3>
+    <table class="tasks-table">
+      <thead><tr><th>TITLE</th><th>DATE & TIME</th><th>PRIORITY</th><th>ACTION</th></tr></thead>
+      <tbody>
+        {% for p in plans %}
+          <tr>
+            <td><strong>{{ p.title }}</strong></td>
+            <td>{{ p.date }} {{ p.time }}</td>
+            <td><span class="text-priority-{{ p.priority|default('low') }}">{{ p.priority|default('low') }}</span></td>
+            <td>
+              <button class="btn small finish-btn finish-plan" data-id="{{ p._id }}">FINISH</button>
+              <button class="btn small danger del-plan" data-id="{{ p._id }}">DELETE</button>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" style="text-align:center; padding: 20px;">NO PLANS.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Initialize Pickers
+    flatpickr("#inline-date-picker", {
+        inline: true, dateFormat: "Y-m-d",
+        onChange: function(d, s) { document.getElementById('hidden-date').value = s; }
+    });
+    flatpickr("#inline-time-picker", {
+        inline: true, enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true,
+        onChange: function(d, s) { document.getElementById('hidden-time').value = s; }
+    });
+
     document.getElementById('add-plan-form').addEventListener('submit', async e=>{
       e.preventDefault();
       const fd=new FormData(e.target);
-      const payload={title:fd.get('title'), date:fd.get('date'), time:fd.get('time'), priority:fd.get('priority')};
-      const res=await fetch('/add_plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const j=await res.json(); if(j.success){ loadPlans(); e.target.reset(); } else alert(j.message||'Error');
+      const payload={title:fd.get('title'), priority:fd.get('priority'), date:fd.get('date'), time:fd.get('time')};
+      try { const res=await fetch('/add_plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); if(res.ok) location.reload(); } catch(e) { console.error(e); }
     });
-    loadPlans();
-    // Initialize FullCalendar to show plans and allow adding reminders
-    document.addEventListener('DOMContentLoaded', function(){
-      var calendarEl = document.getElementById('plan-calendar');
-      if(!calendarEl) return;
-      var calendar = new FullCalendar.Calendar(calendarEl, {
-        initialView: 'dayGridMonth',
-        headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,timeGridDay' },
-        dateClick: function(info){
-          var title = prompt('Add reminder title for ' + info.dateStr);
-          if(!title) return;
-          var payload = { title: title, date: info.dateStr, time: '' };
-          fetch('/add_plan', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)})
-            .then(r=>r.json()).then(j=>{ if(j.success){ alert(j.message||'Added'); loadPlans(); calendar.addEvent({title: title, start: info.dateStr}); } else alert(j.message||'Error'); })
-            .catch(e=>console.error(e));
-        },
-        events: function(fetchInfo, successCallback, failureCallback){
-          fetch('/api/my_plans')
-            .then(r=>r.json()).then(data=>{
-              const evts = (data.plans||[]).map(p=>({id:p._id, title:p.title, start:p.date + (p.time?('T'+p.time):''), extendedProps:{priority:p.priority||'low'}}));
-              successCallback(evts);
-            }).catch(err=>failureCallback(err));
-        }
-      });
-      calendar.render();
-    });
-  </script>
-  <script>
-    function renderPagination(containerId, page, per_page, total, onClick){
-      const container = document.getElementById(containerId);
-      container.innerHTML='';
-      const totalPages = Math.max(1, Math.ceil(total / per_page));
-      if(totalPages<=1) return;
-      for(let p=1;p<=totalPages;p++){
-        const btn = document.createElement('button'); btn.className='btn small'; btn.textContent=p; if(p===page) btn.disabled=true;
-        btn.addEventListener('click', ()=>onClick(p, per_page));
-        container.appendChild(btn);
-      }
-    }
-
-    function attachPlanHandlers(){
-      document.querySelectorAll('.del-plan').forEach(b=>{
-        b.onclick = async ()=>{
-          if(!confirm('Delete this plan?')) return;
-          const id=b.getAttribute('data-id');
-          const res = await fetch(`/delete_plan/${id}`, {method:'DELETE'});
-          const j = await res.json(); if(j.success) loadPlans(); else alert(j.message||'Error');
-        }
-      });
-      document.querySelectorAll('.edit-plan').forEach(b=>{
-        b.onclick = async ()=>{
-          const id=b.getAttribute('data-id');
-          const newTitle = prompt('New title'); if(!newTitle) return;
-          const newDate = prompt('New date (YYYY-MM-DD)'); if(!newDate) return;
-          const newTime = prompt('New time (HH:MM)');
-          const payload={title:newTitle, date:newDate, time:newTime};
-          const res = await fetch(`/edit_plan/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-          const j=await res.json(); if(j.success) loadPlans(); else alert(j.message||'Error');
-        }
-      });
-
-      document.querySelectorAll('.finish-plan').forEach(b=>{
-        b.onclick = async ()=>{
-          if(!confirm('Mark this plan as finished?')) return;
-          const id=b.getAttribute('data-id');
-          const res = await fetch(`/finish_plan/${id}`, {method:'DELETE'});
-          const j = await res.json();
-          if(j.success) loadPlans(); else alert(j.message||'Error');
-        }
-      });
-    }
-  </script>
-  <script src="{{ url_for('static', filename='ai_suggestions.js') }}"></script>
-</body>
-</html>
+    document.querySelectorAll('.finish-plan').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('MARK FINISHED?')) return; const id = b.getAttribute('data-id'); const res = await fetch(`/finish_plan/${id}`, {method:'DELETE'}); if(res.ok) location.reload(); }});
+    document.querySelectorAll('.del-plan').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('DELETE?')) return; const id = b.getAttribute('data-id'); await fetch(`/delete_plan/${id}`, {method:'DELETE'}); location.reload(); }});
+    function toggleAddSection(id){ const el = document.getElementById(id); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+</script>
+{% endblock %}

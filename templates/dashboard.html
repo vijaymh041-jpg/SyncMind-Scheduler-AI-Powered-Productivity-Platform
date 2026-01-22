@@ -1,60 +1,89 @@
 {% extends 'layout.html' %}
 
-{% block title %}Dashboard - Routine Hub{% endblock %}
+{% block title %}DASHBOARD{% endblock %}
 
 {% block top_cards %}
-  <div class="card stat">A<br><span>Total Tasks<br>{{ total_tasks or 0 }}</span></div>
-  <div class="card stat">B<br><span>Total Routines<br>{{ total_routines or 0 }}</span></div>
-  <div class="card stat">C<br><span>Total Plans<br>{{ total_plans or 0 }}</span></div>
-  <div class="card add-card">ADD NEW TASKS ++<br><button class="btn" onclick="location.href='{{ url_for('tasks') }}'">Add Task</button></div>
+  <div class="card stat stat-card-centered">
+    <div class="stat-label">TOTAL TASKS</div>
+    <div class="stat-number">{{ total_tasks or 0 }}</div>
+  </div>
+
+  <div class="card stat stat-card-centered">
+    <div class="stat-label">TOTAL ROUTINES</div>
+    <div class="stat-number">{{ total_routines or 0 }}</div>
+  </div>
+
+  <div class="card stat stat-card-centered">
+    <div class="stat-label">TOTAL PLANS</div>
+    <div class="stat-number">{{ total_plans or 0 }}</div>
+  </div>
+
+  <div class="card add-card stat-card-centered" onclick="location.href='{{ url_for('tasks') }}'" style="cursor: pointer; border: 3px dashed #ccc;">
+    <div class="stat-label">ADD NEW</div>
+    <div class="stat-plus">++</div>
+  </div>
 {% endblock %}
 
 {% block main %}
-  <h2>List of All Tasks</h2>
-  <div class="list-box card">
+  <div class="card list-box" style="margin-bottom: 25px;">
+    <h3>ACTIVE TASKS LIST</h3>
     <table class="tasks-table">
-      <thead><tr><th>Task</th><th>Deadline</th><th>Priority</th></tr></thead>
+      <thead><tr><th>TASK</th><th>DEADLINE</th><th>PRIORITY</th></tr></thead>
       <tbody>
         {% for t in tasks or [] %}
         <tr>
-          <td>{{ t.name }}</td>
+          <td>{{ t.title or t.name }}</td>
           <td>{{ t.deadline_date or '' }} {{ t.deadline_time or '' }}</td>
-          <td>{{ t.priority or 'normal' }}</td>
+          <td><span class="text-priority-{{ t.priority|default('low') }}">{{ t.priority|default('normal') }}</span></td>
         </tr>
+        {% else %}
+        <tr><td colspan="3">NO ACTIVE TASKS FOUND.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
+
+  <div class="stats-row">
+    <div class="stats-col">
+      <h4>TOP 5 TASKS <small>(HIGHEST PRIORITY)</small></h4>
+      <ol class="list">
+        {% for t in top_tasks or [] %}
+          <li style="display:flex; justify-content:space-between;">
+            <strong>{{ t.title or t.name }}</strong>
+            <span class="text-priority-{{ t.priority|default('low') }}">{{ t.priority|default('low') }}</span>
+          </li>
+        {% else %}
+          <li>NO TASKS.</li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <div class="stats-col">
+      <h4>TOP 5 ROUTINES <small>(HIGHEST PRIORITY)</small></h4>
+      <ol class="list">
+        {% for r in top_routines or [] %}
+          <li style="display:flex; justify-content:space-between;">
+            <strong>{{ r.name }}</strong>
+            <span class="text-priority-{{ r.priority|default('low') }}">{{ r.priority|default('low') }}</span>
+          </li>
+        {% else %}
+          <li>NO ROUTINES.</li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <div class="stats-col">
+      <h4>TOP 5 PLANS <small>(HIGHEST PRIORITY)</small></h4>
+      <ol class="list">
+        {% for p in top_plans or [] %}
+          <li style="display:flex; justify-content:space-between;">
+            <strong>{{ p.title }}</strong>
+            <span class="text-priority-{{ p.priority|default('low') }}">{{ p.priority|default('low') }}</span>
+          </li>
+        {% else %}
+          <li>NO PLANS.</li>
+        {% endfor %}
+      </ol>
+    </div>
+  </div>
 {% endblock %}
-
-{% block actions %}
-  <div class="card active-page-card">DASHBOARD</div>
-
-  <div class="card">
-    <h4>Top 5 Tasks</h4>
-    <ol>
-      {% for t in top_tasks or [] %}
-        <li>{{ t.name }}</li>
-      {% endfor %}
-    </ol>
-  </div>
-
-  <div class="card">
-    <h4>Top 5 Routines</h4>
-    <ol>
-      {% for r in top_routines or [] %}
-        <li>{{ r.name }}</li>
-      {% endfor %}
-    </ol>
-  </div>
-
-  <div class="card">
-    <h4>Top 5 Plans</h4>
-    <ol>
-      {% for p in top_plans or [] %}
-        <li>{{ p.title or p.name }}</li>
-      {% endfor %}
-    </ol>
-  </div>
-{% endblock %}
-</html>

@@ -1,324 +1,144 @@
-/* Basic styles for the Red, Black, White theme (Money Heist Inspired) */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
-
-/* Clean, modern theme variables */
-:root{
-    /* Core palette */
-    --bg: #f5f6f8;
-    --surface: #ffffff;
-    --muted: #6b6b6b;
-    --text: #111217;
-
-    /* Signal red accent palette */
-    --accent: #d32f2f;       /* primary signal red */
-    --accent-2: #b71c1c;     /* darker red */
-
-    /* UI helpers (used by various components) */
-    --glass: rgba(255,255,255,0.6);
-    --shadow: 0 6px 20px rgba(16,24,40,0.12);
-    --radius: 12px;
-    --max-width: 1200px;
-    --base-font: 16px; /* base font size */
-
-    /* Button / link / form variables (dark mode defaults) */
-    --button-bg-dark: var(--accent);
-    --button-hover-dark: #b82222;
-    --button-bg-light: #ffffff;
-    --button-hover-light: #f4dede;
-
-    --link-color-dark: var(--accent);
-    --link-color-light: #c94b4b;
-
-    --form-bg-dark: #fff;
-    --form-bg-light: #fff;
-
-    --header-bg-dark: #fdecea;
-    --text-color-dark: #111217;
-    --text-color-light: #111217;
+:root {
+    --accent: #d32f2f;
+    --text-color: #ffffff;
+    --bg-color: #000000;
+    --card-bg: #1a1a1a;
+    --input-bg: #333;
+    --input-text: #fff;
+    --highlight-bg: #d32f2f;
+    --highlight-text: #ffffff;
 }
 
-*{box-sizing:border-box}
-html{font-size:var(--base-font)}
-body{
-  margin:0;
-  font-family: Inter, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
-  background: linear-gradient(180deg,#fbfdff 0%, #f1f3f5 100%);
-  color:var(--text);
-  -webkit-font-smoothing:antialiased;
-  -moz-osx-font-smoothing:grayscale;
+body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+    transition: background-color 0.3s, color 0.3s;
+    text-transform: uppercase;
 }
 
-/* Layout container */
-.container{max-width:var(--max-width);margin:24px auto;padding:0 20px}
-
-/* Top nav */
-.main-nav{display:flex;align-items:center;gap:18px;padding:14px 28px;background:#0b0b0b;color:#fff}
-.main-nav a{color:#f5f5f5;text-decoration:none;padding:8px 12px;border-radius:8px;font-weight:600}
-.main-nav a:hover{background:rgba(255,255,255,0.04)}
-
-/* Header */
-.page-header{padding:22px 28px}
-.page-header h1{color:var(--accent);margin:0;font-size:1.6rem}
-
-/* Buttons */
-.btn{background:var(--accent);color:#fff;padding:10px 16px;border:none;border-radius:10px;cursor:pointer;font-weight:700}
-.btn.alt{background:#fff;color:var(--accent);border:1px solid #eee}
-.btn.small{padding:6px 10px;font-size:.9rem;border-radius:8px}
-.btn.danger{background:#ff5a5f}
-.btn:disabled{opacity:.6;cursor:not-allowed}
-
-/* Cards and lists */
-.card{background:var(--surface);border-radius:var(--radius);padding:20px;margin-bottom:18px;box-shadow:var(--shadow)}
-.list{list-style:none;padding:0;margin:0}
-.list li{padding:12px;border-radius:8px;background:linear-gradient(90deg, rgba(0,0,0,0.02), transparent);margin-bottom:10px}
-
-.stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px}
-.stat-card{background:linear-gradient(90deg,#fff,#fcfcfc);padding:16px;border-radius:10px;min-width:160px;text-align:center;box-shadow:var(--shadow)}
-
-h1,h2,h3{margin:0 0 12px 0;font-weight:700}
-h1{font-size:1.75rem}
-h2{font-size:1.25rem}
-h3{font-size:1rem}
-
-/* Dashboard layout */
-.app-shell{display:flex;min-height:88vh}
-.left-sidebar{width:220px;background:#fff;padding:28px;border-right:1px solid #f0f0f2;display:flex;flex-direction:column;justify-content:flex-start}
-.left-sidebar .brand{font-weight:800;font-size:1.4rem;color:var(--accent);margin-bottom:18px}
-.side-nav{display:flex;flex-direction:column;gap:12px}
-.side-link{display:block;padding:14px 12px;border-radius:10px;border:2px solid #f2f2f3;text-align:center;text-decoration:none;color:var(--text);font-weight:800}
-.side-link:hover{background:#faf5f5}
-.sidebar-bottom{margin-top:auto;padding-top:18px}
-.theme-toggle-small{background:var(--accent);color:#fff;border:none;padding:8px 10px;border-radius:8px}
-
-.main-area{flex:1;display:flex;flex-direction:column}
-.top-header{padding:18px 24px;border-bottom:1px solid #f0f0f2}
-.app-title{margin:0;color:var(--text);font-size:1.6rem}
-
-.top-cards{display:flex;gap:12px;padding:18px 24px}
-.top-cards .card{flex:1;min-width:180px}
-.card.stat{padding:16px;text-align:center;border-radius:10px;background:linear-gradient(90deg,#fff,#fcfcfc);box-shadow:var(--shadow)}
-.card.add-card{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px}
-
-.content-grid{display:flex;gap:16px;padding:18px 24px}
-.main-list{flex:1}
-.action-column{width:240px}
-
-.list-box{padding:12px}
-.tasks-table{width:100%;border-collapse:collapse}
-.tasks-table th, .tasks-table td{padding:10px;border-bottom:1px solid #f3f3f4;text-align:left}
-
-/* Charts */
-.charts{display:flex;gap:16px;flex-wrap:wrap}
-.charts .card{flex:1;min-width:260px}
-
-/* Dashboard summary cards (A,B,C and Add) */
-.dashboard-summary{display:flex;gap:16px;align-items:stretch;margin:18px 0}
-.summary-card{background:linear-gradient(90deg,#fff,#fff);padding:20px;border-radius:10px;flex:1;text-align:center;box-shadow:var(--shadow);font-weight:800}
-.summary-card .muted{font-weight:600;font-size:.95rem}
-.summary-add{background:linear-gradient(90deg,#fff,#fff);padding:16px;border-radius:10px;min-width:180px;text-align:center;box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:center;align-items:center}
-
-/* Dashboard lists: main tasks area and action column */
-.dashboard-lists{display:flex;gap:18px;margin-top:12px}
-.list-main{flex:1}
-.list-actions{width:220px}
-.actions-col{display:flex;flex-direction:column;gap:10px;padding:12px}
-
-/* Table styles for tasks/routines/plans */
-.tasks-table-wrap{overflow:auto}
-.tasks-table{width:100%;border-collapse:collapse}
-.tasks-table th, .tasks-table td{padding:10px;border-bottom:1px solid #f0f0f2;text-align:left}
-.tasks-table th{background:transparent;font-weight:700}
-
-.all-tasks-box{min-height:220px}
-
-/* Top 5 cards row */
-.top-5-row{display:flex;gap:16px;margin-top:18px}
-.top-card{flex:1;padding:14px}
-
-@media (max-width:900px){
-    .dashboard-summary{flex-direction:row;flex-wrap:wrap}
-    .dashboard-lists{flex-direction:column}
-    .list-actions{width:100%}
-    .top-5-row{flex-direction:column}
+/* Light Mode Overrides for Background */
+body.light-mode {
+    --text-color: #000000;
+    --bg-color: #ffffff;
+    --card-bg: #f4f4f4;
+    --input-bg: #fff;
+    --input-text: #000;
+    --highlight-bg: #000000;
+    --highlight-text: #ffffff;
 }
 
-/* Forms */
-form label{display:block;margin-bottom:8px;color:var(--muted);font-weight:600}
-input[type=text], input[type=time], input[type=date], input[type=email], select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e6e9;background:#fff;color:var(--text);font-size:1rem}
-
-/* Lists */
-ul#routine-list li, ul#task-list li, ul#ai-suggestions-list li{display:flex;align-items:center;justify-content:space-between;background:#fff;padding:12px;border-radius:8px;border:1px solid #f0f0f2}
-
-/* Pagination */
-.pagination{display:flex;gap:8px;align-items:center}
-.pagination button{border:1px solid #e6e6e9;background:#fff;padding:8px 10px;border-radius:8px}
-
-/* Footer */
-footer{padding:24px;text-align:center;color:#7a7a7a}
-
-/* Responsive adjustments */
-@media (max-width:900px){
-    .app-shell{flex-direction:column}
-    .left-sidebar{width:100%;flex-direction:row;align-items:center}
-    .top-cards{flex-direction:column}
-    .content-grid{flex-direction:column}
-}
-
-/* Accessibility: focus states */
-a:focus, button:focus, input:focus{outline:3px solid rgba(201,27,27,0.12);outline-offset:2px}
-
-/* FullCalendar minor overrides */
-.fc .fc-button-primary{background:var(--accent);border-color:var(--accent)}
-.fc-event{border-radius:8px}
-
-/* Small tweaks for the welcome/login page */
-.welcome-container{max-width:480px;margin:40px auto;padding:20px}
-.login-box{background:var(--surface);padding:30px;border-radius:10px;box-shadow:var(--shadow)}
-
-/* Minor utility classes */
-.muted{color:var(--muted)}
-.text-right{text-align:right}
-
-/* Ensure small text sizes are readable */
-small{font-size:.9rem;color:var(--muted)}
-}
-
-/* Lists for Routines/Tasks/Suggestions */
-ul#routine-list, ul#task-list, ul#ai-suggestions-list {
-    list-style: none;
-    padding: 0;
-    margin-top: 20px;
-}
-
-ul#routine-list li, ul#task-list li, ul#ai-suggestions-list li {
-    background-color: var(--form-bg-dark);
-    padding: 15px;
-    margin-bottom: 10px;
-    border-radius: 8px;
+/* Header Layout */
+.top-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    padding: 20px 40px;
+    position: relative;
 }
 
-body.light-mode ul#routine-list li, body.light-mode ul#task-list li, body.light-mode ul#ai-suggestions-list li {
-    background-color: var(--form-bg-light);
+/* Centered Title (Bigger Font) */
+.app-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: var(--accent);
+    margin: 0;
 }
 
-ul#routine-list li button, ul#task-list li button {
-    margin-left: 10px;
+.header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+/* Toggle Switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 50px;
+  height: 24px;
+}
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background-color: #ccc;
+  transition: .4s;
+  border-radius: 24px;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 16px;
+  width: 16px;
+  left: 4px;
+  bottom: 4px;
+  background-color: white;
+  transition: .4s;
+  border-radius: 50%;
+}
+input:checked + .slider { background-color: var(--accent); }
+input:checked + .slider:before { transform: translateX(26px); }
+
+/* Layout Grid */
+.app-shell { display: flex; min-height: 100vh; }
+.left-sidebar { width: 250px; padding: 20px; border-right: 1px solid #333; }
+.main-area { flex: 1; padding: 20px; }
+.content-grid { display: flex; gap: 20px; }
+.main-list { flex: 3; }
+.action-column { flex: 1; }
+
+/* Cards */
+.card {
+    background-color: var(--card-bg);
+    padding: 20px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+
+/* Medium Block Highlighted Stats */
+.stat-highlight {
+    display: inline-block;
     padding: 8px 12px;
+    background-color: var(--highlight-bg);
+    color: var(--highlight-text);
+    font-weight: 700;
+    border-radius: 4px;
+    font-size: 1.1rem;
+    margin-top: 5px;
+}
+
+/* Tables */
+.tasks-table { width: 100%; border-collapse: collapse; }
+.tasks-table th, .tasks-table td { text-align: left; padding: 12px; border-bottom: 1px solid #444; }
+body.light-mode .tasks-table td { border-bottom: 1px solid #ddd; }
+
+/* Buttons */
+.btn {
+    background-color: var(--accent);
+    color: white;
     border: none;
+    padding: 10px 15px;
     border-radius: 5px;
     cursor: pointer;
-    background-color: var(--button-bg-dark);
-    color: var(--text-color-dark);
-    transition: background-color 0.3s ease;
+    font-weight: bold;
 }
+.btn.danger { background-color: #d32f2f; }
+.btn.finish-btn { background-color: #388e3c; } /* Green for finish */
 
-body.light-mode ul#routine-list li button, body.light-mode ul#task-list li button {
-    background-color: var(--button-bg-light);
-    color: var(--text-color-light);
-}
-
-ul#routine-list li button:hover, ul#task-list li button:hover {
-    background-color: var(--button-hover-dark);
-}
-
-#get-suggestions-btn {
-    background-color: var(--button-bg-dark);
-    color: var(--text-color-dark);
-    padding: 10px 20px;
-    border: none;
+/* Form Inputs */
+input, select {
+    background: var(--input-bg);
+    color: var(--input-text);
+    border: 1px solid #555;
+    padding: 8px;
     border-radius: 4px;
-    cursor: pointer;
-    font-size: 1rem;
-    font-weight: 700;
-    transition: background-color 0.3s ease, color 0.3s;
-    margin-top: 20px;
-}
-
-body.light-mode #get-suggestions-btn {
-    background-color: var(--button-bg-light);
-    color: var(--text-color-light);
-}
-
-#get-suggestions-btn:hover {
-    background-color: var(--button-hover-dark);
-}
-
-/* FullCalendar adjustments for theme */
-.fc .fc-button-primary {
-    background-color: var(--button-bg-dark);
-    color: var(--text-color-dark);
-    border-color: var(--button-bg-dark);
-}
-
-.fc .fc-button-primary:hover {
-    background-color: var(--button-hover-dark);
-    border-color: var(--button-hover-dark);
-}
-
-.fc-event {
-    background-color: var(--link-color-dark) !important; /* Red for events */
-    border-color: var(--link-color-dark) !important;
-    color: var(--text-color-dark) !important;
-}
-
-body.light-mode .fc-event {
-    background-color: var(--link-color-light) !important;
-    border-color: var(--link-color-light) !important;
-    color: var(--text-color-light) !important;
-}
-
-/* Flash messages */
-.flashes {
-    list-style: none;
-    padding: 0;
-    margin: 20px 0;
-}
-
-.flashes li {
-    background-color: var(--header-bg-dark);
-    color: var(--text-color-dark);
-    padding: 10px;
+    width: 100%;
     margin-bottom: 10px;
-    border-radius: 4px;
-    text-align: center;
-}
-
-a {
-    color: var(--link-color-dark);
-    text-decoration: none;
-    transition: color 0.3s;
-}
-
-body.light-mode a {
-    color: var(--link-color-light);
-}
-
-a:hover {
-    text-decoration: underline;
-}
-
-/* General button styling (for theme toggle if it's still used somewhere else) */
-#theme-toggle {
-    background-color: var(--button-bg-dark);
-    color: var(--text-color-dark);
-    padding: 10px 20px;
-    border: none;
-    border-radius: 4px;
-    cursor: pointer;
-    font-size: 1rem;
-    font-weight: 700;
-    transition: background-color 0.3s ease, color 0.3s;
-}
-
-body.light-mode #theme-toggle {
-    background-color: var(--button-bg-light);
-    color: var(--text-color-light);
-}
-
-#theme-toggle:hover {
-    background-color: var(--button-hover-dark);
 }

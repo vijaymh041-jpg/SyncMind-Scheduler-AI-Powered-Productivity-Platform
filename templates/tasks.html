@@ -1,94 +1,111 @@
 {% extends 'layout.html' %}
 
-{% block title %}Tasks - Routine Hub{% endblock %}
+{% block title %}TASKS{% endblock %}
 
 {% block top_cards %}
-    <div class="card stat">TASKS CREATED TODAY<br><span>{{ todays_count }}</span></div>
-    <div class="card stat">COMPLETED<br><span>{{ completed_count }}</span></div>
-    <div class="card stat">PENDING<br><span>{{ pending_count }}</span></div>
-    <div class="card add-card">ADD TASK<br><button class="btn" onclick="toggleAddSection('add-task-form-wrap')">Add Task</button></div>
-  {% endblock %}
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">CREATED TODAY</div>
+      <div class="stat-number">{{ todays_count }}</div>
+    </div>
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">COMPLETED</div>
+      <div class="stat-number">{{ completed_count }}</div>
+    </div>
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">PENDING</div>
+      <div class="stat-number">{{ pending_count }}</div>
+    </div>
+    <div class="card add-card stat-card-centered" onclick="toggleAddSection('add-task-form-wrap')" style="cursor: pointer;">
+        <div class="stat-label">ADD NEW</div>
+        <div class="stat-plus">++</div>
+    </div>
+{% endblock %}
 
 {% block main %}
-  <div id="add-task-form-wrap" class="card" style="display:none;">
-    <h3>Add Task</h3>
+  <div id="add-task-form-wrap" class="card" style="display:none; margin-bottom: 25px;">
+    <h3>ADD NEW TASK</h3>
     <form id="add-task-form">
-      <label>Task title<input id="task-title" type="text" name="title" required></label>
-      <label>Priority
-        <select id="task-priority" name="priority">
-          <option value="low">Low</option>
-          <option value="medium">Medium</option>
-          <option value="high">High</option>
-        </select>
-      </label>
-      <div style="margin-top:.5rem"><button type="submit" class="btn">Add Task</button> <button id="ai-task" type="button" class="btn alt">AI Suggest</button></div>
+      <label>TASK TITLE</label>
+      <input id="task-title" type="text" name="title" required placeholder="E.G., PAY BILL">
+      
+      <label>PRIORITY</label>
+      <select id="task-priority" name="priority">
+        <option value="low">LOW</option>
+        <option value="medium">MEDIUM</option>
+        <option value="high">HIGH</option>
+      </select>
+
+      <label style="margin-top: 20px; display:block;">SCHEDULE</label>
+      <div class="picker-row">
+          <div class="picker-card">
+              <h4>SELECT DATE</h4>
+              <input type="hidden" name="date" id="hidden-date"> <div id="inline-date-picker"></div> </div>
+
+          <div class="picker-card">
+              <h4>SET TIME</h4>
+              <input type="hidden" name="time" id="hidden-time"> <div id="inline-time-picker"></div> </div>
+      </div>
+
+      <button type="submit" class="btn" style="margin-top: 15px; width:100%; font-size: 1.2rem;">CREATE TASK</button>
     </form>
   </div>
 
-  <div class="card list-box">
-    <h3>List of All Tasks</h3>
+  <div class="list-box card">
+    <h3>ALL TASKS LIST</h3>
     <table class="tasks-table">
-      <thead><tr><th>Task</th><th>Priority</th><th>Action</th></tr></thead>
+      <thead>
+        <tr><th>TITLE</th><th>PRIORITY</th><th>DEADLINE</th><th>ACTION</th></tr>
+      </thead>
       <tbody>
-        {% for t in tasks or [] %}
+        {% for t in tasks %}
           <tr>
-            <td>{{ t.title }}</td>
-            <td>{{ t.priority or 'low' }}</td>
+            <td><strong>{{ t.title }}</strong></td>
+            <td><span class="text-priority-{{ t.priority|default('low') }}">{{ t.priority|default('low') }}</span></td>
+            <td>{% if t.deadline_date %}{{ t.deadline_date }} {{ t.deadline_time }}{% else %}<span class="muted">-</span>{% endif %}</td>
             <td>
-              <button class="btn small danger del-task" data-id="{{ t._id }}">Delete</button>
-              <button class="btn small finish-task" data-id="{{ t._id }}">Finished</button>
+              <button class="btn small finish-btn finish-task" data-id="{{ t._id }}">FINISH</button>
+              <button class="btn small danger del-task" data-id="{{ t._id }}">DELETE</button>
             </td>
           </tr>
+        {% else %}
+          <tr><td colspan="4" style="text-align:center; padding: 20px;">NO TASKS FOUND.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 {% endblock %}
 
-{% block actions %}
-  <div class="card active-page-card">TASKS</div>
-  <div class="card">
-    <h4>ACTIONS</h4>
-    <p>Click Finished to mark task as done.</p>
-  </div>
-{% endblock %}
-
-{% block head %}
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-{% endblock %}
-
 {% block extra_scripts %}
-  <script src="{{ url_for('static', filename='script.js') }}"></script>
-  <script src="{{ url_for('static', filename='ai_suggestions.js') }}"></script>
-  <script type="text/javascript">
-    document.getElementById('add-task-form')?.addEventListener('submit', async e=>{
+  <script>
+    // Initialize Inline Pickers
+    flatpickr("#inline-date-picker", {
+        inline: true,
+        dateFormat: "Y-m-d",
+        onChange: function(selectedDates, dateStr, instance) {
+            document.getElementById('hidden-date').value = dateStr;
+        }
+    });
+
+    flatpickr("#inline-time-picker", {
+        inline: true,
+        enableTime: true,
+        noCalendar: true,
+        dateFormat: "H:i",
+        time_24hr: true,
+        onChange: function(selectedDates, dateStr, instance) {
+            document.getElementById('hidden-time').value = dateStr;
+        }
+    });
+
+    // Form Logic
+    document.getElementById('add-task-form').addEventListener('submit', async e=>{
       e.preventDefault();
       const fd = new FormData(e.target);
-      const payload = {title: fd.get('title'), priority: fd.get('priority')};
-      const res = await fetch('/add_task', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-      const json = await res.json();
-      if(json.success){ location.reload(); } else alert(json.message||'Error');
+      const payload = {title: fd.get('title'), priority: fd.get('priority'), date: fd.get('date'), time: fd.get('time')};
+      try { const res = await fetch('/add_task', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}); if(res.ok) location.reload(); } catch(err) { console.error(err); }
     });
-
-    document.querySelectorAll('.del-task').forEach(b=>{
-      b.onclick = async ()=>{
-        if(!confirm('Delete this task?')) return;
-        const id=b.getAttribute('data-id');
-        const res = await fetch(`/delete_task/${id}`, {method:'DELETE'});
-        const j = await res.json(); if(j.success) location.reload(); else alert(j.message||'Error');
-      }
-    });
-
-
-
-    document.querySelectorAll('.finish-task').forEach(b=>{
-      b.onclick = async ()=>{
-        if(!confirm('Mark this task as finished?')) return;
-        const id=b.getAttribute('data-id');
-        const res = await fetch(`/finish_task/${id}`, {method:'DELETE'});
-        const j = await res.json();
-        if(j.success) loadTasks(); else alert(j.message||'Error');
-      }
-    });
+    document.querySelectorAll('.finish-task').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('MARK FINISHED?')) return; const id = b.getAttribute('data-id'); const res = await fetch(`/finish_task/${id}`, {method:'DELETE'}); if(res.ok) location.reload(); }});
+    document.querySelectorAll('.del-task').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('DELETE PERMANENTLY?')) return; const id = b.getAttribute('data-id'); const res = await fetch(`/delete_task/${id}`, {method:'DELETE'}); if(res.ok) location.reload(); }});
+    function toggleAddSection(id){ const el = document.getElementById(id); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
   </script>
 {% endblock %}

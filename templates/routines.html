@@ -1,157 +1,101 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Routines - Routine Hub</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>
-<body>
-  {% extends 'layout.html' %}
+{% extends 'layout.html' %}
 
-  {% block title %}Routines - Routine Hub{% endblock %}
+{% block title %}ROUTINES{% endblock %}
 
-  {% block top_cards %}
-    <div class="card stat">ROUTINES CREATED TODAY<br><span>{{ todays_count }}</span></div>
-    <div class="card stat">COMPLETED<br><span>{{ completed_count }}</span></div>
-    <div class="card stat">PENDING<br><span>{{ pending_count }}</span></div>
-    <div class="card add-card">ADD ROUTINE<br><button class="btn" onclick="toggleAddSection('add-routine-form-wrap')">Add Routine</button></div>
-  {% endblock %}
-
-  {% block main %}
-    <div id="add-routine-form-wrap" class="card" style="display:none;">
-      <h3>Add Routine</h3>
-      <form id="add-routine-form">
-        <label>Routine title<input id="routine-title" type="text" name="title" required></label>
-        <label>Priority
-          <select id="routine-priority" name="priority">
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </select>
-        </label>
-        <div style="margin-top:.5rem"><button class="btn" type="submit">Add Routine</button> <button id="ai-routine" type="button" class="btn alt">AI Suggest</button></div>
-      </form>
+{% block top_cards %}
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">CREATED TODAY</div>
+      <div class="stat-number">{{ todays_count }}</div>
     </div>
-
-    <div class="card list-box">
-      <h3>List of All Routines</h3>
-      <table class="tasks-table">
-        <thead><tr><th>Routine</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
-        <tbody>
-          {% for r in routines or [] %}
-            <tr>
-              <td>{{ r.name }}</td>
-              <td>{{ r.start_time or '' }} - {{ r.end_time or '' }}</td>
-              <td>{{ r.status or 'pending' }}</td>
-              <td>
-                <button class="btn small view-routine" data-id="{{ r._id }}">View</button>
-                <button class="btn small edit-routine" data-id="{{ r._id }}">Edit</button>
-                <button class="btn small danger del-routine" data-id="{{ r._id }}">Delete</button>
-                <button class="btn small finish-routine" data-id="{{ r._id }}">Finished</button>
-              </td>
-            </tr>
-          {% endfor %}
-        </tbody>
-      </table>
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">COMPLETED</div>
+      <div class="stat-number">{{ completed_count }}</div>
     </div>
-  {% endblock %}
+    <div class="card stat stat-card-centered">
+      <div class="stat-label">PENDING</div>
+      <div class="stat-number">{{ pending_count }}</div>
+    </div>
+    <div class="card add-card stat-card-centered" onclick="toggleAddSection('add-routine-form-wrap')" style="cursor: pointer;">
+        <div class="stat-label">ADD NEW</div>
+        <div class="stat-plus">++</div>
+    </div>
+{% endblock %}
 
-  {% block actions %}
-    <div class="card active-page-card">ROUTINES</div>
-    <div class="card">
-      <h4>Actions</h4>
-      <div style="margin-top:8px">
-        <button class="btn" onclick="alert('Select a routine row to edit.')">Edit Routine</button>
-        <button class="btn danger" onclick="alert('Select a routine row to delete.')">Delete Routine</button>
+{% block main %}
+  <div id="add-routine-form-wrap" class="card" style="display:none; margin-bottom: 25px;">
+    <h3>ADD NEW ROUTINE</h3>
+    <form id="add-routine-form">
+      <label>TITLE</label>
+      <input id="routine-title" type="text" name="title" required placeholder="E.G., YOGA">
+      
+      <label>PRIORITY</label>
+      <select name="priority">
+        <option value="low">LOW</option>
+        <option value="medium">MEDIUM</option>
+        <option value="high">HIGH</option>
+      </select>
+      
+      <label style="margin-top: 20px; display:block;">TIMING</label>
+      <div class="picker-row">
+          <div class="picker-card">
+              <h4>START TIME</h4>
+              <input type="hidden" name="start_time" id="hidden-start">
+              <div id="inline-start-picker"></div>
+          </div>
+          <div class="picker-card">
+              <h4>END TIME</h4>
+              <input type="hidden" name="end_time" id="hidden-end">
+              <div id="inline-end-picker"></div>
+          </div>
       </div>
-    </div>
-  {% endblock %}
 
-  <script src="{{ url_for('static', filename='script.js') }}"></script>
-    async function loadRoutines(page=1, per_page=8){
-      const res = await fetch(`/api/my_routines?page=${page}&per_page=${per_page}`);
-      const data = await res.json();
-      const tbody = document.getElementById('routine-list'); tbody.innerHTML='';
-      if(data.routines) data.routines.forEach(r=>{
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${r.name}</td>
-          <td>${r.start_time} - ${r.end_time}</td>
-          <td>${r.status}</td>
-          <td>
-            <button data-id="${r._id}" class="btn small view-routine">View</button>
-            <button data-id="${r._id}" class="btn small edit-routine">Edit</button>
-            <button data-id="${r._id}" class="btn small danger del-routine">Delete</button>
-            <button data-id="${r._id}" class="btn small finish-routine">Finished</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
-      });
-      renderPagination('routines-pagination', data.page, data.per_page, data.total, loadRoutines);
-      attachRoutineHandlers();
-    }
+      <button class="btn" type="submit" style="margin-top: 15px; width:100%;">CREATE ROUTINE</button>
+    </form>
+  </div>
+
+  <div class="list-box card">
+    <h3>ALL ROUTINES</h3>
+    <table class="tasks-table">
+      <thead><tr><th>NAME</th><th>TIMING</th><th>PRIORITY</th><th>ACTION</th></tr></thead>
+      <tbody>
+        {% for r in routines %}
+          <tr>
+            <td><strong>{{ r.name }}</strong></td>
+            <td>{{ r.start_time }} - {{ r.end_time }}</td>
+            <td><span class="text-priority-{{ r.priority|default('low') }}">{{ r.priority|default('low') }}</span></td>
+            <td>
+              <button class="btn small finish-btn finish-routine" data-id="{{ r._id }}">FINISH</button>
+              <button class="btn small danger del-routine" data-id="{{ r._id }}">DELETE</button>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="4" style="text-align:center; padding: 20px;">NO ROUTINES.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Initialize Time Pickers
+    flatpickr("#inline-start-picker", {
+        inline: true, enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true,
+        onChange: function(d, s) { document.getElementById('hidden-start').value = s; }
+    });
+    flatpickr("#inline-end-picker", {
+        inline: true, enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true,
+        onChange: function(d, s) { document.getElementById('hidden-end').value = s; }
+    });
+
     document.getElementById('add-routine-form').addEventListener('submit', async e=>{
       e.preventDefault();
       const fd=new FormData(e.target);
-      const payload={title:fd.get('title'), priority:fd.get('priority')};
-      const res=await fetch('/add_routine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-      const j=await res.json(); if(j.success){ loadRoutines(); e.target.reset(); } else alert(j.message||'Error');
+      const payload={title:fd.get('title'), priority:fd.get('priority'), start_time:fd.get('start_time'), end_time:fd.get('end_time')};
+      try { const res=await fetch('/add_routine',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); if(res.ok) location.reload(); } catch(e) { console.error(e); }
     });
-    loadRoutines();
-  </script>
-  <script>
-    function renderPagination(containerId, page, per_page, total, onClick){
-      const container = document.getElementById(containerId);
-      container.innerHTML='';
-      const totalPages = Math.max(1, Math.ceil(total / per_page));
-      if(totalPages<=1) return;
-      for(let p=1;p<=totalPages;p++){
-        const btn = document.createElement('button'); btn.className='btn small'; btn.textContent=p; if(p===page) btn.disabled=true;
-        btn.addEventListener('click', ()=>onClick(p, per_page));
-        container.appendChild(btn);
-      }
-    }
-
-    function attachRoutineHandlers(){
-      document.querySelectorAll('.del-routine').forEach(b=>{
-        b.onclick = async ()=>{
-          if(!confirm('Delete this routine?')) return;
-          const id=b.getAttribute('data-id');
-          const res = await fetch(`/delete_routine/${id}`, {method:'DELETE'});
-          const j = await res.json(); if(j.success) loadRoutines(); else alert(j.message||'Error');
-        }
-      });
-      document.querySelectorAll('.edit-routine').forEach(b=>{
-        b.onclick = async ()=>{
-          const id=b.getAttribute('data-id');
-          const newName = prompt('New routine name'); if(!newName) return;
-          const newStart = prompt('New start time (HH:MM)'); if(!newStart) return;
-          const newEnd = prompt('New end time (HH:MM)');
-          const payload={name:newName, start_time:newStart, end_time:newEnd};
-          const res = await fetch(`/edit_routine/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
-          const j=await res.json(); if(j.success) loadRoutines(); else alert(j.message||'Error');
-        }
-      });
-      document.querySelectorAll('.view-routine').forEach(b=>{
-        b.onclick = async ()=>{
-          const id=b.getAttribute('data-id');
-          const res = await fetch(`/api/routine/${id}`);
-          const j = await res.json();
-          if(j && j.routine){
-            alert(`Routine: ${j.routine.name}\nTime: ${j.routine.start_time} - ${j.routine.end_time}\nStatus: ${j.routine.status}`);
-          } else alert('Unable to load routine');
-        }
-      });
-      document.querySelectorAll('.finish-routine').forEach(b=>{
-        b.onclick = async ()=>{
-          const id=b.getAttribute('data-id');
-          const res = await fetch(`/finish_routine/${id}`, {method:'POST'});
-          const j = await res.json(); if(j.success) loadRoutines(); else alert(j.message||'Error');
-        }
-      });
-    }
-  </script>
-  <script src="{{ url_for('static', filename='ai_suggestions.js') }}"></script>
-</body>
-</html>
+    document.querySelectorAll('.finish-routine').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('MARK FINISHED?')) return; const id = b.getAttribute('data-id'); const res = await fetch(`/finish_routine/${id}`, {method:'DELETE'}); if(res.ok) location.reload(); }});
+    document.querySelectorAll('.del-routine').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('DELETE?')) return; const id=b.getAttribute('data-id'); await fetch(`/delete_routine/${id}`, {method:'DELETE'}); location.reload(); }});
+    function toggleAddSection(id){ const el = document.getElementById(id); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+</script>
+{% endblock %}
