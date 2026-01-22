@@ -3,17 +3,38 @@
 
 /* Clean, modern theme variables */
 :root{
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --muted: #6b6b6b;
-  --accent: #c91b1b;
-  --accent-2: #a91414;
-  --text: #111217;
-  --glass: rgba(255,255,255,0.6);
-  --shadow: 0 6px 20px rgba(16,24,40,0.12);
-  --radius: 12px;
-  --max-width: 1200px;
-  --base-font: 16px; /* base font size */
+    /* Core palette */
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --muted: #6b6b6b;
+    --text: #111217;
+
+    /* Signal red accent palette */
+    --accent: #d32f2f;       /* primary signal red */
+    --accent-2: #b71c1c;     /* darker red */
+
+    /* UI helpers (used by various components) */
+    --glass: rgba(255,255,255,0.6);
+    --shadow: 0 6px 20px rgba(16,24,40,0.12);
+    --radius: 12px;
+    --max-width: 1200px;
+    --base-font: 16px; /* base font size */
+
+    /* Button / link / form variables (dark mode defaults) */
+    --button-bg-dark: var(--accent);
+    --button-hover-dark: #b82222;
+    --button-bg-light: #ffffff;
+    --button-hover-light: #f4dede;
+
+    --link-color-dark: var(--accent);
+    --link-color-light: #c94b4b;
+
+    --form-bg-dark: #fff;
+    --form-bg-light: #fff;
+
+    --header-bg-dark: #fdecea;
+    --text-color-dark: #111217;
+    --text-color-light: #111217;
 }
 
 *{box-sizing:border-box}
@@ -60,16 +81,31 @@ h2{font-size:1.25rem}
 h3{font-size:1rem}
 
 /* Dashboard layout */
-.dashboard-container{display:flex;min-height:80vh}
-.sidebar{width:220px;background:#fafafa;padding:26px;border-right:1px solid #eeeeee}
-.sidebar-header{font-size:1.6rem;font-weight:800;color:var(--text);margin-bottom:18px}
-.sidebar-nav{margin-top:24px}
-.sidebar-nav ul{list-style:none;padding:0;margin:0}
-.sidebar-nav li{margin-bottom:12px}
-.sidebar-nav .nav-button{display:block;background:transparent;color:var(--text);padding:12px 14px;border:2px solid #eee;border-radius:10px;text-align:center;text-decoration:none;font-weight:700}
-.sidebar-nav .nav-button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.app-shell{display:flex;min-height:88vh}
+.left-sidebar{width:220px;background:#fff;padding:28px;border-right:1px solid #f0f0f2;display:flex;flex-direction:column;justify-content:flex-start}
+.left-sidebar .brand{font-weight:800;font-size:1.4rem;color:var(--accent);margin-bottom:18px}
+.side-nav{display:flex;flex-direction:column;gap:12px}
+.side-link{display:block;padding:14px 12px;border-radius:10px;border:2px solid #f2f2f3;text-align:center;text-decoration:none;color:var(--text);font-weight:800}
+.side-link:hover{background:#faf5f5}
+.sidebar-bottom{margin-top:auto;padding-top:18px}
+.theme-toggle-small{background:var(--accent);color:#fff;border:none;padding:8px 10px;border-radius:8px}
 
-.content-area{flex:1;padding:28px;background:transparent}
+.main-area{flex:1;display:flex;flex-direction:column}
+.top-header{padding:18px 24px;border-bottom:1px solid #f0f0f2}
+.app-title{margin:0;color:var(--text);font-size:1.6rem}
+
+.top-cards{display:flex;gap:12px;padding:18px 24px}
+.top-cards .card{flex:1;min-width:180px}
+.card.stat{padding:16px;text-align:center;border-radius:10px;background:linear-gradient(90deg,#fff,#fcfcfc);box-shadow:var(--shadow)}
+.card.add-card{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:16px}
+
+.content-grid{display:flex;gap:16px;padding:18px 24px}
+.main-list{flex:1}
+.action-column{width:240px}
+
+.list-box{padding:12px}
+.tasks-table{width:100%;border-collapse:collapse}
+.tasks-table th, .tasks-table td{padding:10px;border-bottom:1px solid #f3f3f4;text-align:left}
 
 /* Charts */
 .charts{display:flex;gap:16px;flex-wrap:wrap}
@@ -122,10 +158,10 @@ footer{padding:24px;text-align:center;color:#7a7a7a}
 
 /* Responsive adjustments */
 @media (max-width:900px){
-  .dashboard-container{flex-direction:column}
-  .sidebar{width:100%;display:flex;justify-content:space-between;align-items:center}
-  .content-area{padding:16px}
-  .charts{flex-direction:column}
+    .app-shell{flex-direction:column}
+    .left-sidebar{width:100%;flex-direction:row;align-items:center}
+    .top-cards{flex-direction:column}
+    .content-grid{flex-direction:column}
 }
 
 /* Accessibility: focus states */

@@ -10,35 +10,78 @@
   <script src="https://unpkg.com/fullcalendar@5.11.3/main.min.js"></script>
 </head>
 <body>
-  <div class="page">
-    <header class="page-header"><h1>Plan</h1></header>
-    <main class="container">
-      <section class="card">
-        <h2>Add Future Plan</h2>
-        <form id="add-plan-form">
-          <label>Title<input id="plan-title" type="text" name="title" required></label>
-          <label>Date & Time<input id="plan-datetime" name="datetime" required></label>
-          <div style="display:flex;gap:.5rem;margin-top:.5rem">
-            <button class="btn" type="submit">Add Plan</button>
-            <button id="ai-plan" type="button" class="btn alt">AI Suggest</button>
-          </div>
-        </form>
-      </section>
-      <section class="card">
-        <h2>Your Plans</h2>
-        <ul id="plan-list" class="list"></ul>
-        <div class="pagination" id="plans-pagination" style="margin-top:1rem"></div>
-      </section>
-      <section class="card">
-        <h2>Calendar / Reminders</h2>
-        <div id="plan-calendar" style="min-height:400px"></div>
-      </section>
-    </main>
-  </div>
+  {% extends 'layout.html' %}
+
+  {% block title %}Plans - Routine Hub{% endblock %}
+
+  {% block top_cards %}
+    <div class="card stat">PLANS CREATED TODAY<br><span>{{ todays_count }}</span></div>
+    <div class="card stat">COMPLETED<br><span>{{ completed_count }}</span></div>
+    <div class="card stat">PENDING<br><span>{{ pending_count }}</span></div>
+    <div class="card add-card">ADD PLAN<br><button class="btn" onclick="toggleAddSection('add-plan-form-wrap')">Add Plan</button></div>
+  {% endblock %}
+
+  {% block main %}
+    <div id="add-plan-form-wrap" class="card" style="display:none;">
+      <h3>Add Plan</h3>
+      <form id="add-plan-form">
+        <label>Title<input id="plan-title" type="text" name="title" required></label>
+        <label>Priority
+          <select id="plan-priority" name="priority">
+            <option value="low">Low</option>
+            <option value="medium">Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label>Date<input id="plan-date" name="date" type="text" placeholder="Select Date" required></label>
+        <label>Time<input id="plan-time" name="time" type="text" placeholder="Select Time" required></label>
+        <div style="margin-top:.5rem"><button class="btn" type="submit">Add Plan</button> <button id="ai-plan" type="button" class="btn alt">AI Suggest</button></div>
+      </form>
+    </div>
+
+    <div class="card list-box">
+      <h3>Your Plans</h3>
+      <table class="tasks-table">
+        <thead><tr><th>Title</th><th>Date</th><th>Time</th><th>Action</th></tr></thead>
+        <tbody>
+          {% for p in plans or [] %}
+            <tr>
+              <td>{{ p.title }}</td>
+              <td>{{ p.date or '' }}</td>
+              <td>{{ p.time or '' }}</td>
+              <td>
+                <button class="btn small edit-plan" data-id="{{ p._id }}">Edit</button>
+                <button class="btn small danger del-plan" data-id="{{ p._id }}">Delete</button>
+                <button class="btn small finish-plan" data-id="{{ p._id }}">Finished</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" id="plan-calendar-wrap">
+      <h3>Calendar / Reminders</h3>
+      <div id="plan-calendar" style="min-height:360px"></div>
+    </div>
+  {% endblock %}
+
+  {% block actions %}
+    <div class="card active-page-card">PLANS</div>
+    <div class="card">
+      <h4>Actions</h4>
+      <div style="margin-top:8px">
+        <button class="btn" onclick="alert('Select a plan row to edit.')">Edit Plan</button>
+        <button class="btn danger" onclick="alert('Select a plan row to delete.')">Delete Plan</button>
+      </div>
+    </div>
+  {% endblock %}
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="{{ url_for('static', filename='script.js') }}"></script>
   <script>
-    flatpickr('#plan-datetime', {enableTime:true, dateFormat:'Y-m-d H:i'});
+    flatpickr('#plan-date', { dateFormat:'Y-m-d' });
+    flatpickr('#plan-time', { enableTime:true, noCalendar:true, dateFormat:'H:i' });
+
     async function loadPlans(page=1, per_page=8){
       const res=await fetch(`/api/my_plans?page=${page}&per_page=${per_page}`);
       const data=await res.json(); const ul=document.getElementById('plan-list'); ul.innerHTML='';
@@ -49,8 +92,10 @@
       attachPlanHandlers();
     }
     document.getElementById('add-plan-form').addEventListener('submit', async e=>{
-      e.preventDefault(); const fd=new FormData(e.target); const dt=fd.get('datetime'); let date='',time=''; if(dt){ [date,time]=dt.split(' '); }
-      const payload={title:fd.get('title'), date:date, time:time}; const res=await fetch('/add_plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const j=await res.json(); if(j.success){ loadPlans(); e.target.reset(); } else alert(j.message||'Error');
+      e.preventDefault();
+      const fd=new FormData(e.target);
+      const payload={title:fd.get('title'), date:fd.get('date'), time:fd.get('time'), priority:fd.get('priority')};
+      const res=await fetch('/add_plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); const j=await res.json(); if(j.success){ loadPlans(); e.target.reset(); } else alert(j.message||'Error');
     });
     loadPlans();
     // Initialize FullCalendar to show plans and allow adding reminders
@@ -71,7 +116,7 @@
         events: function(fetchInfo, successCallback, failureCallback){
           fetch('/api/my_plans')
             .then(r=>r.json()).then(data=>{
-              const evts = (data.plans||[]).map(p=>({id:p._id, title:p.title, start:p.date + (p.time?('T'+p.time):'' )}));
+              const evts = (data.plans||[]).map(p=>({id:p._id, title:p.title, start:p.date + (p.time?('T'+p.time):''), extendedProps:{priority:p.priority||'low'}}));
               successCallback(evts);
             }).catch(err=>failureCallback(err));
         }
@@ -110,6 +155,16 @@
           const payload={title:newTitle, date:newDate, time:newTime};
           const res = await fetch(`/edit_plan/${id}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
           const j=await res.json(); if(j.success) loadPlans(); else alert(j.message||'Error');
+        }
+      });
+
+      document.querySelectorAll('.finish-plan').forEach(b=>{
+        b.onclick = async ()=>{
+          if(!confirm('Mark this plan as finished?')) return;
+          const id=b.getAttribute('data-id');
+          const res = await fetch(`/finish_plan/${id}`, {method:'DELETE'});
+          const j = await res.json();
+          if(j.success) loadPlans(); else alert(j.message||'Error');
         }
       });
     }

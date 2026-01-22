@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Routine Hub{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='custom_overrides.css') }}">
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="left-sidebar">
+      <nav class="side-nav">
+        <a class="side-link" href="{{ url_for('dashboard') }}">DASHBOARD</a>
+        <a class="side-link" href="{{ url_for('tasks') }}">TASKS</a>
+        <a class="side-link" href="{{ url_for('routines') }}">ROUTINES</a>
+        <a class="side-link" href="{{ url_for('plan') }}">PLANS</a>
+      </nav>
+    </aside>
+
+    <div class="main-area">
+      <header class="top-header">
+        <h1 class="app-title">ROUTINE HUB</h1>
+        <div class="header-right">
+          <div class="page-indicator">{{ request.endpoint|default('')|replace('_',' ')|upper() }}</div>
+          <button id="theme-toggle" class="theme-toggle-header">Toggle</button>
+        </div>
+      </header>
+
+      <section class="top-cards">
+        {% block top_cards %}{% endblock %}
+      </section>
+
+      <section class="content-grid">
+        <main class="main-list">
+          {% block main %}{% endblock %}
+        </main>
+        <aside class="action-column">
+          {% block actions %}{% endblock %}
+        </aside>
+      </section>
+
+      <footer class="app-footer">&copy; {{ current_year if current_year is defined else 2026 }} Routine Hub</footer>
+    </div>
+  </div>
+    {% block extra_scripts %}{% endblock %}
+  </body>
+</html>

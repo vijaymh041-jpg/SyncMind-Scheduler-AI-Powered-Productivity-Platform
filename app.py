@@ -1,4 +1,3 @@
-
 from flask import Flask, render_template, request, redirect, url_for, flash, jsonify
 from pymongo import MongoClient
 from dotenv import load_dotenv
@@ -25,6 +24,13 @@ app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'a_very_secret_key') # Needed
 app.config['MONGO_URI'] = os.getenv('MONGO_URI', 'mongodb://localhost:27017/routinehub')
 mongo = MongoClient(app.config['MONGO_URI'])
 db = mongo.get_database('ROUTINEHUB') # Get the database instance
+# Top-level collections for tasks/routines/plans and their completed counterparts
+tasks_col = db.tasks
+routines_col = db.routines
+plans_col = db.plans
+tasks_completed_col = db.Task_completed
+routines_completed_col = db.Rotine_Completed
+plans_completed_col = db.Plans_completed
 
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -169,9 +175,10 @@ def dashboard():
     except Exception:
         user_doc = None
 
-    routines = user_doc.get('routines', []) if user_doc else []
-    tasks = user_doc.get('tasks', []) if user_doc else []
-    plans = user_doc.get('plans', []) if user_doc else []
+    # fetch from collections
+    routines = list(routines_col.find({'user_id': ObjectId(current_user.id)})) if user_doc else []
+    tasks = list(tasks_col.find({'user_id': ObjectId(current_user.id)})) if user_doc else []
+    plans = list(plans_col.find({'user_id': ObjectId(current_user.id)})) if user_doc else []
 
     total_routines = len(routines)
     total_tasks = len(tasks)
@@ -202,10 +209,25 @@ def dashboard():
     if plan_times:
         next_plan = min(plan_times, key=lambda x: x[0])[1]
 
+    # Build simple top-5 lists (by numeric priority when available, otherwise fallback to insertion order)
+    def _priority_val(item):
+        p = item.get('priority') if isinstance(item, dict) else None
+        try:
+            return int(p)
+        except Exception:
+            mapping = {'low': 1, 'normal': 2, 'medium': 2, 'high': 3, 'critical': 4}
+            return mapping.get(str(p).lower(), 0)
+
+    top_tasks = sorted(tasks, key=_priority_val, reverse=True)[:5] if tasks else []
+    top_routines = sorted(routines, key=_priority_val, reverse=True)[:5] if routines else []
+    top_plans = sorted(plans, key=_priority_val, reverse=True)[:5] if plans else []
+
     return render_template('dashboard.html', user=current_user,
                            total_routines=total_routines, total_tasks=total_tasks,
                            pending_routines=pending_routines, pending_tasks=pending_tasks,
-                           next_task=next_task, next_plan=next_plan)
+                           next_task=next_task, next_plan=next_plan,
+                           tasks=tasks, routines=routines, plans=plans,
+                           top_tasks=top_tasks, top_routines=top_routines, top_plans=top_plans)
 
 @app.route('/register', methods=['GET', 'POST'])
 def register():
@@ -366,19 +388,55 @@ def guest():
 @app.route('/tasks')
 @login_required
 def tasks():
-    return render_template('tasks.html')
+    try:
+        today_str = datetime.datetime.now().strftime('%Y-%m-%d')
+        todays_count = tasks_col.count_documents({'user_id': ObjectId(current_user.id), 'created_at_date': today_str})
+        completed_count = tasks_completed_col.count_documents({'user_id': ObjectId(current_user.id)})
+        pending_count = tasks_col.count_documents({'user_id': ObjectId(current_user.id)})
+
+        tasks_data = list(tasks_col.find({'user_id': ObjectId(current_user.id)}).sort('created_at', -1))
+        for task in tasks_data:
+            task['_id'] = str(task['_id'])
+        return render_template('tasks.html', tasks=tasks_data, todays_count=todays_count, completed_count=completed_count, pending_count=pending_count)
+    except Exception as e:
+        print(f"Error on tasks route: {e}")
+        return render_template('tasks.html', tasks=[], todays_count=0, completed_count=0, pending_count=0)
 
 
 @app.route('/routines')
 @login_required
 def routines():
-    return render_template('routines.html')
+    try:
+        today_str = datetime.datetime.now().strftime('%Y-%m-%d')
+        todays_count = routines_col.count_documents({'user_id': ObjectId(current_user.id), 'created_at_date': today_str})
+        completed_count = routines_completed_col.count_documents({'user_id': ObjectId(current_user.id)})
+        pending_count = routines_col.count_documents({'user_id': ObjectId(current_user.id)})
+
+        routines_data = list(routines_col.find({'user_id': ObjectId(current_user.id)}).sort('created_at', -1))
+        for routine in routines_data:
+            routine['_id'] = str(routine['_id'])
+        return render_template('routines.html', routines=routines_data, todays_count=todays_count, completed_count=completed_count, pending_count=pending_count)
+    except Exception as e:
+        print(f"Error on routines route: {e}")
+        return render_template('routines.html', routines=[], todays_count=0, completed_count=0, pending_count=0)
 
 
 @app.route('/plan')
 @login_required
 def plan():
-    return render_template('plan.html')
+    try:
+        today_str = datetime.datetime.now().strftime('%Y-%m-%d')
+        todays_count = plans_col.count_documents({'user_id': ObjectId(current_user.id), 'created_at_date': today_str})
+        completed_count = plans_completed_col.count_documents({'user_id': ObjectId(current_user.id)})
+        pending_count = plans_col.count_documents({'user_id': ObjectId(current_user.id)})
+
+        plans_data = list(plans_col.find({'user_id': ObjectId(current_user.id)}).sort('created_at', -1))
+        for plan_item in plans_data:
+            plan_item['_id'] = str(plan_item['_id'])
+        return render_template('plan.html', plans=plans_data, todays_count=todays_count, completed_count=completed_count, pending_count=pending_count)
+    except Exception as e:
+        print(f"Error on plan route: {e}")
+        return render_template('plan.html', plans=[], todays_count=0, completed_count=0, pending_count=0)
 
 
 @app.route('/email_setup')
@@ -391,21 +449,18 @@ def email_setup():
 @login_required
 def api_my_tasks():
     try:
-        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
-        tasks = user_doc.get('tasks', [])
-        # support pagination query params
         try:
             page = int(request.args.get('page', 1))
             per_page = int(request.args.get('per_page', 10))
         except Exception:
             page = 1; per_page = 10
-        start = (page - 1) * per_page
-        end = start + per_page
-        total = len(tasks)
-        page_tasks = tasks[start:end]
-        for t in page_tasks:
-            if isinstance(t.get('_id'), ObjectId):
-                t['_id'] = str(t['_id'])
+        skip = (page - 1) * per_page
+        cursor = tasks_col.find({'user_id': ObjectId(current_user.id)}).skip(skip).limit(per_page)
+        page_tasks = []
+        total = tasks_col.count_documents({'user_id': ObjectId(current_user.id)})
+        for t in cursor:
+            t['_id'] = str(t['_id'])
+            page_tasks.append(t)
         return jsonify({'tasks': page_tasks, 'total': total, 'page': page, 'per_page': per_page})
     except Exception:
         return jsonify({'tasks': [], 'total': 0, 'page': 1, 'per_page': 10})
@@ -415,20 +470,18 @@ def api_my_tasks():
 @login_required
 def api_my_routines():
     try:
-        user_doc = db.users.find_one({'_id': ObjectId(current_user.id)})
-        routines = user_doc.get('routines', [])
         try:
             page = int(request.args.get('page', 1))
             per_page = int(request.args.get('per_page', 10))
         except Exception:
             page = 1; per_page = 10
-        start = (page - 1) * per_page
-        end = start + per_page
-        total = len(routines)
-        page_routines = routines[start:end]
-        for r in page_routines:
-            if isinstance(r.get('_id'), ObjectId):
-                r['_id'] = str(r['_id'])
+        skip = (page - 1) * per_page
+        cursor = routines_col.find({'user_id': ObjectId(current_user.id)}).skip(skip).limit(per_page)
+        page_routines = []
+        total = routines_col.count_documents({'user_id': ObjectId(current_user.id)})
+        for r in cursor:
+            r['_id'] = str(r['_id'])
+            page_routines.append(r)
         return jsonify({'routines': page_routines, 'total': total, 'page': page, 'per_page': per_page})
     except Exception:
         return jsonify({'routines': [], 'total': 0, 'page': 1, 'per_page': 10})
@@ -441,24 +494,47 @@ def add_plan():
     title = data.get('title')
     date = data.get('date')
     time = data.get('time')
+    priority = data.get('priority', 'low')
     if not title or not date:
         return jsonify({'success': False, 'message': 'Missing plan data.'}), 400
-    plan_obj = {'_id': ObjectId(), 'title': title, 'date': date, 'time': time, 'status': 'pending'}
     try:
-        db.users.update_one({'_id': ObjectId(current_user.id)}, {'$push': {'plans': plan_obj}})
-        return jsonify({'success': True, 'plan': str(plan_obj['_id'])}), 201
+        plans_col.insert_one({
+            'user_id': ObjectId(current_user.id),
+            'title': title,
+            'date': date,
+            'time': time,
+            'priority': priority,
+            'created_at': datetime.datetime.now(),
+            'created_at_date': datetime.datetime.now().strftime('%Y-%m-%d')
+        })
+        return jsonify({'success': True, 'message': 'Plan added successfully.'}), 201
     except Exception:
         return jsonify({'success': False, 'message': 'Database error.'}), 500
 
 
-@app.route('/edit_plan/<plan_id>', methods=['PUT'])
+@app.route('/finish_plan/<id>', methods=['DELETE'])
 @login_required
-def edit_plan(plan_id):
+def finish_plan(id):
+    try:
+        plan = plans_col.find_one_and_delete({'_id': ObjectId(id), 'user_id': ObjectId(current_user.id)})
+        if plan:
+            plan['finished_at'] = datetime.datetime.now()
+            plans_completed_col.insert_one(plan)
+            return jsonify({'success':True, 'message':'Plan marked as finished!'})
+        return jsonify({'success':False, 'message':'Plan not found.'})
+    except Exception as e:
+        return jsonify({'success':False, 'message':str(e)})
+
+
+@app.route('/edit_plan/<id>', methods=['PUT'])
+@login_required
+def edit_plan(id):
     data = request.get_json()
     title = data.get('title')
     date = data.get('date')
     time = data.get('time')
     status = data.get('status')
+    priority = data.get('priority')
     if not title or not date:
         return jsonify({'success': False, 'message': 'Missing plan data.'}), 400
     update_fields = {
@@ -468,8 +544,10 @@ def edit_plan(plan_id):
     }
     if status:
         update_fields['plans.$.status'] = status
+    if priority is not None:
+        update_fields['plans.$.priority'] = priority
     try:
-        db.users.update_one({'_id': ObjectId(current_user.id), 'plans._id': ObjectId(plan_id)}, {'$set': update_fields})
+        db.users.update_one({'_id': ObjectId(current_user.id), 'plans._id': ObjectId(id)}, {'$set': update_fields})
         return jsonify({'success': True, 'message': 'Plan updated successfully.'}), 200
     except Exception:
         return jsonify({'success': False, 'message': 'Database error.'}), 500
@@ -657,30 +735,23 @@ def verify_email(token):
 @login_required
 def add_routine():
     data = request.get_json()
-    routine_name = data.get('name')
-    start_time = data.get('start_time')
-    end_time = data.get('end_time')
+    title = data.get('title')
+    priority = data.get('priority', 'low')
 
-    if not routine_name or not start_time or not end_time:
-        return jsonify({'success': False, 'message': 'Missing routine data.'}), 400
-
-    new_routine = {
-        '_id': ObjectId(),
-        'name': routine_name,
-        'start_time': start_time,
-        'end_time': end_time,
-        'type': 'routine',
-        'status': 'pending' # Routines are pending by default
-    }
+    if not title:
+        return jsonify({'success': False, 'message': 'Missing routine title.'}), 400
 
     try:
-        db.users.update_one(
-            {'_id': current_user.id},
-            {'$push': {'routines': new_routine}}
-        )
+        routines_col.insert_one({
+            'user_id': ObjectId(current_user.id),
+            'title': title,
+            'priority': priority,
+            'created_at': datetime.datetime.now(),
+            'created_at_date': datetime.datetime.now().strftime('%Y-%m-%d')
+        })
+        return jsonify({'success': True, 'message': 'Routine added successfully.'}), 201
     except Exception as e:
         return jsonify({'success': False, 'message': 'Database connection error.'}), 500
-    return jsonify({'success': True, 'message': 'Routine added successfully.', 'routine': str(new_routine['_id'])}), 201
 
 @app.route('/edit_routine/<routine_id>', methods=['PUT'])
 @login_required
@@ -723,43 +794,64 @@ def delete_routine(routine_id):
         return jsonify({'success': False, 'message': 'Database connection error.'}), 500
     return jsonify({'success': True, 'message': 'Routine deleted successfully.'}), 200
 
+@app.route('/finish_routine/<id>', methods=['DELETE'])
+@login_required
+def finish_routine(id):
+    try:
+        routine = routines_col.find_one_and_delete({'_id': ObjectId(id), 'user_id': ObjectId(current_user.id)})
+        if routine:
+            routine['finished_at'] = datetime.datetime.now()
+            routines_completed_col.insert_one(routine)
+            return jsonify({'success':True, 'message':'Routine marked as finished!'})
+        return jsonify({'success':False, 'message':'Routine not found.'})
+    except Exception as e:
+        return jsonify({'success':False, 'message':str(e)})
+
 @app.route('/add_task', methods=['POST'])
 @login_required
 def add_task():
     data = request.get_json()
-    task_name = data.get('name')
-    deadline_date = data.get('deadline_date')
-    deadline_time = data.get('deadline_time')
+    title = data.get('title')
+    priority = data.get('priority', 'low')
 
-    if not task_name or not deadline_date:
-        return jsonify({'success': False, 'message': 'Missing task data.'}), 400
-
-    new_task = {
-        '_id': ObjectId(),
-        'name': task_name,
-        'deadline_date': deadline_date,
-        'deadline_time': deadline_time,
-        'type': 'task',
-        'status': 'pending'
-    }
+    if not title:
+        return jsonify({'success': False, 'message': 'Missing task title.'}), 400
 
     try:
-        db.users.update_one(
-            {'_id': ObjectId(current_user.id)},
-            {'$push': {'tasks': new_task}}
-        )
+        tasks_col.insert_one({
+            'user_id': ObjectId(current_user.id),
+            'title': title,
+            'priority': priority,
+            'created_at': datetime.datetime.now(),
+            'created_at_date': datetime.datetime.now().strftime('%Y-%m-%d')
+        })
     except Exception as e:
         return jsonify({'success': False, 'message': 'Database connection error.'}), 500
-    return jsonify({'success': True, 'message': 'Task added successfully.', 'task': str(new_task['_id'])}), 201
+    return jsonify({'success': True, 'message': 'Task added successfully.'}), 201
 
-@app.route('/edit_task/<task_id>', methods=['PUT'])
+@app.route('/finish_task/<id>', methods=['DELETE'])
 @login_required
-def edit_task(task_id):
+def finish_task(id):
+    try:
+        task = tasks_col.find_one_and_delete({'_id': ObjectId(id), 'user_id': ObjectId(current_user.id)})
+        if task:
+            task['finished_at'] = datetime.datetime.now()
+            tasks_completed_col.insert_one(task)
+            return jsonify({'success':True, 'message':'Task marked as finished!'})
+        return jsonify({'success':False, 'message':'Task not found.'})
+    except Exception as e:
+        return jsonify({'success':False, 'message':str(e)})
+
+
+@app.route('/edit_task/<id>', methods=['PUT'])
+@login_required
+def edit_task(id):
     data = request.get_json()
     task_name = data.get('name')
     deadline_date = data.get('deadline_date')
     deadline_time = data.get('deadline_time')
     status = data.get('status')
+    priority = data.get('priority')
 
     if not task_name or not deadline_date:
         return jsonify({'success': False, 'message': 'Missing task data.'}), 400
@@ -771,6 +863,8 @@ def edit_task(task_id):
     }
     if status:
         update_fields['tasks.$.status'] = status
+    if priority is not None:
+        update_fields['tasks.$.priority'] = priority
 
     try:
         db.users.update_one(

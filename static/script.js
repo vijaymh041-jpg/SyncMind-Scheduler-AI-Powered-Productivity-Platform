@@ -59,6 +59,17 @@
 
   // Init FullCalendar on plan page if present
   document.addEventListener('DOMContentLoaded', function(){
+    // Apply saved theme (light/dark)
+    try{
+      var saved = localStorage.getItem('theme');
+      if(saved === 'light') document.body.classList.add('light-mode');
+      else if(saved === 'dark') document.body.classList.remove('light-mode');
+    }catch(e){ }
+
+    // Theme toggle button (if present anywhere)
+    var tbtn = document.getElementById('theme-toggle');
+    if(tbtn){ tbtn.addEventListener('click', function(){ document.body.classList.toggle('light-mode'); localStorage.setItem('theme', document.body.classList.contains('light-mode') ? 'light' : 'dark'); }); }
+
     var calEl = document.getElementById('plan-calendar');
     if(calEl && window.FullCalendar){
       var calendar = new FullCalendar.Calendar(calEl, {

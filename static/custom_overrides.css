@@ -1,0 +1,47 @@
+/* Overrides to implement red accents, uppercase text, header toggle, active page card, and larger square boxes */
+:root{
+  --accent: #d32f2f;
+}
+
+/* Make all text uppercase */
+body{ text-transform: uppercase; }
+
+/* Hide left brand (moved to top center) */
+.left-sidebar .brand{ display:none !important; }
+
+/* Sidebar links - bigger and centered */
+.side-link{ min-height:56px; display:flex; align-items:center; justify-content:center; border-radius:8px; }
+.side-link:hover{ border-color:var(--accent); }
+
+/* Header right area for toggle and page indicator */
+.header-right{ display:flex; align-items:center; gap:12px }
+.page-indicator{ background:var(--accent); color:#fff; padding:8px 12px; border-radius:8px; font-weight:800 }
+.theme-toggle-header{ background:var(--accent); color:#fff; border:none; padding:8px 12px; border-radius:8px; cursor:pointer }
+
+/* Active page card in action column */
+.active-page-card{ background:var(--accent); color:#fff; font-weight:800; text-align:center; padding:18px; border-radius:8px; min-height:64px }
+
+/* Make cards slightly larger and more square-like */
+.top-cards .card, .summary-card, .summary-add { min-height:120px; border-radius:8px }
+.card{ border-radius:8px }
+
+/* Action column a bit wider */
+.action-column{ width:300px }
+
+/* Buttons with accent background should have white text */
+.btn{ color:#fff }
+.theme-toggle-header, .page-indicator, .active-page-card { color:#fff }
+
+/* Ensure links on red background are white */
+a[style*="background:var(--accent)"], .accent-bg { color: #fff }
+
+/* Make tables and headings uppercase already handled by body, but ensure readability */
+.tasks-table th, .tasks-table td { text-transform: uppercase }
+
+/* If body background is red, invert text to white (safety fallback) */
+body[style*="background:var(--accent)"], .bg-accent { color: #fff }
+
+/* Make top cards square-ish on wider screens */
+@media (min-width: 900px) {
+  .top-cards .card { height: 140px; }
+}
