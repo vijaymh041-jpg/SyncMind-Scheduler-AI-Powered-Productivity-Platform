@@ -11,18 +11,21 @@ from bson.objectid import ObjectId
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 import certifi
-import re
 
 # Load environment variables
 load_dotenv()
 
 app = Flask(__name__)
-app.secret_key = os.urandom(24)  # Required for Session Management
+app.secret_key = os.urandom(24)
 
 # ==============================================================================
-# 1. CONFIGURATION
+# 1. CONFIGURATION (UPDATED FOR BREVO)
 # ==============================================================================
 user_uri = os.getenv("MONGO_URI")
+
+# Email Config
+mail_server = os.getenv("MAIL_SERVER", "smtp-relay.brevo.com") # Default to Brevo
+mail_port = int(os.getenv("MAIL_PORT", 587))
 mail_user = os.getenv("MAIL_USERNAME")
 mail_pass = os.getenv("MAIL_PASSWORD")
 
@@ -57,26 +60,41 @@ def login_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
+# UPDATED EMAIL FUNCTION FOR BREVO
 def send_otp_email(to_email, otp):
-    if not mail_user or not mail_pass:
-        print("Email credentials missing in .env")
-        return False
-    
+    # 1. Load Variables
+    smtp_server = os.getenv("MAIL_SERVER", "smtp-relay.brevo.com")
+    try:
+        smtp_port = int(os.getenv("MAIL_PORT", 587))
+    except ValueError:
+        smtp_port = 587
+        
+    mail_user = os.getenv("MAIL_USERNAME") 
+    mail_pass = os.getenv("MAIL_PASSWORD") 
+    mail_sender = os.getenv("MAIL_SENDER") 
+
+    if not mail_user or not mail_pass or not mail_sender:
+        return False, "Error: Missing MAIL_USERNAME, MAIL_PASSWORD, or MAIL_SENDER in .env"
+
     msg = MIMEText(f"Your Verification OTP for Routine Hub is: {otp}")
     msg['Subject'] = "Routine Hub Verification"
-    msg['From'] = mail_user
+    
+    # --- THIS IS THE CHANGE ---
+    # Formats it as: "Routine Hub <vijaymh041@gmail.com>"
+    msg['From'] = f"Routine Hub <{mail_sender}>" 
+    # --------------------------
+    
     msg['To'] = to_email
 
     try:
-        server = smtplib.SMTP('smtp.gmail.com', 587)
+        server = smtplib.SMTP(smtp_server, smtp_port)
         server.starttls()
-        server.login(mail_user, mail_pass)
-        server.sendmail(mail_user, to_email, msg.as_string())
+        server.login(mail_user, mail_pass) 
+        server.sendmail(mail_sender, to_email, msg.as_string()) 
         server.quit()
-        return True
+        return True, "Sent"
     except Exception as e:
-        print(f"Email Error: {e}")
-        return False
+        return False, str(e)
 
 # ==============================================================================
 # AUTH ROUTES (LOGIN / REGISTER / LOGOUT)
@@ -104,6 +122,8 @@ def register_page():
 @app.route('/send_otp', methods=['POST'])
 def send_otp():
     email = request.json.get('email')
+    
+    # Check if email is already registered
     if mongo.db.USERS.find_one({'email': email}):
         return jsonify({'msg': 'Email already registered'}), 400
     
@@ -111,10 +131,14 @@ def send_otp():
     session['otp'] = otp
     session['otp_email'] = email
     
-    if send_otp_email(email, otp):
+    # Capture success AND the specific error message
+    success, error_message = send_otp_email(email, otp)
+    
+    if success:
         return jsonify({'msg': 'OTP Sent'}), 200
-    return jsonify({'msg': 'Failed to send OTP. Check server logs.'}), 500
-
+    else:
+        # This will show the real error in your browser popup
+        return jsonify({'msg': f'EMAIL FAILED: {error_message}'}), 500
 @app.route('/verify_register', methods=['POST'])
 def verify_register():
     data = request.json
@@ -126,9 +150,9 @@ def verify_register():
     if session['otp_email'] != data.get('email'):
         return jsonify({'msg': 'Email mismatch'}), 400
 
-    # Password Policy Check (8 chars, 4 types is implied complexity)
     pwd = data.get('password')
-    if len(pwd) < 8: # Basic check, client side handles regex
+    # Basic length check
+    if len(pwd) < 8: 
         return jsonify({'msg': 'Password too short'}), 400
 
     hashed_pw = generate_password_hash(pwd)
@@ -166,7 +190,6 @@ def logout():
 def dashboard():
     user = session['user_email']
     try:
-        # DATA INTEGRITY: Filter by user
         p_tasks = mongo.db.TASKS.count_documents({'user': user})
         p_routines = mongo.db.ROUTINES.count_documents({'user': user, 'status': 'pending'})
         p_plans = mongo.db.PLANS.count_documents({'user': user, 'status': 'pending'})
@@ -198,10 +221,13 @@ def dashboard():
     except Exception as e:
         return f"Database Error: {e}", 500
 
+# FIND THE info_page FUNCTION AND REPLACE IT
 @app.route('/info')
 @login_required
 def info_page():
-    return render_template('info.html')
+    # Pass user_name to the template. Default to 'USER' if missing.
+    user_name = session.get('user_name', 'USER')
+    return render_template('info.html', user_name=user_name)
 
 @app.route('/get_schedule', methods=['POST'])
 @login_required
@@ -245,7 +271,7 @@ def tasks():
 def add_task():
     data = request.json
     mongo.db.TASKS.insert_one({
-        'user': session['user_email'], # DATA INTEGRITY
+        'user': session['user_email'],
         'title': data.get('title'), 'description': data.get('description'),
         'priority': data.get('priority'),
         'deadline_date': data.get('date'), 'deadline_time': data.get('time'),

@@ -1,5 +1,5 @@
 /* =========================================
-   1. GLOBAL TYPOGRAPHY (12PX)
+   1. GLOBAL TYPOGRAPHY
    ========================================= */
 :root { --accent: #d32f2f; }
 * { box-sizing: border-box !important; text-transform: uppercase !important; font-weight: 900 !important; letter-spacing: 0.5px; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
@@ -28,32 +28,36 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
     margin-bottom: 25px;
     box-shadow: 0 3px 8px rgba(0,0,0,0.2);
     display: flex; justify-content: center; align-items: center;
-    cursor: pointer; /* Makes it look clickable */
+    cursor: pointer;
     transition: transform 0.1s;
 }
 .add-action-bar:active { transform: scale(0.99); }
 .add-action-bar .action-text { font-size: 1.3rem; font-weight: 900; }
 
 /* =========================================
-   4. LAYOUT BLOCKS & STAT CARDS
+   4. LAYOUT BLOCKS & STAT CARDS (WITH RED BORDER)
    ========================================= */
 .top-cards { display: flex; flex-direction: row; gap: 12px; width: 100%; margin-bottom: 20px; }
 
 .stat-card-centered {
     flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-    min-height: 120px; background: #fff; border-radius: 8px; border-left: 5px solid var(--accent); padding: 12px;
+    min-height: 120px; background: #fff; border-radius: 8px; padding: 12px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    border: 3px solid var(--accent) !important;
 }
 .stat-label { font-size: 0.9rem; color: #444; margin-bottom: 8px; }
 .stat-number { font-size: 2.5rem; color: var(--accent); line-height: 1; }
 
-.stats-row { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: 15px; }
-.stats-col { width: 100%; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); border-left: 5px solid #222; }
+.stats-col { 
+    width: 100%; background: #fff; border-radius: 8px; padding: 20px; 
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1); 
+    border: 3px solid var(--accent) !important;
+}
 .stats-col h4 { font-size: 1.1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; padding-bottom: 6px; }
 .stats-col li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; }
 
 /* =========================================
-   5. SIDEBAR, PICKERS, CALENDAR
+   5. SIDEBAR & PICKERS (WITH RED BORDER)
    ========================================= */
 .side-nav { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
 .side-link { display: flex; align-items: center; padding: 12px 18px; background-color: #fff; color: #333; text-decoration: none; font-size: 0.95rem; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s; }
@@ -61,104 +65,158 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
 .nav-icon { font-size: 1.1rem; margin-right: 10px; }
 
 .picker-row { display: flex; gap: 12px; width: 100%; margin-bottom: 15px; }
-.picker-card { flex: 1; background: #fff; border-radius: 8px; padding: 12px; border: 2px solid #e0e0e0; display: flex; flex-direction: column; align-items: center; }
+.picker-card { 
+    flex: 1; background: #fff; border-radius: 8px; padding: 12px; 
+    display: flex; flex-direction: column; align-items: center; 
+    border: 3px solid var(--accent) !important;
+}
 .picker-card h4 { font-size: 1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; width: 100%; text-align: center; color: var(--accent); }
 
-/* Calendar & Time */
-.flatpickr-calendar { width: 100% !important; max-width: 320px !important; margin: 0 auto !important; padding: 8px !important; box-shadow: none !important; border: none !important; }
-.flatpickr-days { width: 100% !important; }
-.dayContainer { width: 100% !important; min-width: 100% !important; padding: 0 !important; justify-content: flex-start !important; }
-.flatpickr-day { flex-basis: 14.28% !important; max-width: 14.28% !important; height: 35px !important; line-height: 35px !important; font-size: 0.9rem !important; margin: 2px 0 !important; border-radius: 5px !important; }
-.flatpickr-day.selected { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
-.flatpickr-time { margin-top: 8px !important; }
-.flatpickr-time input { font-size: 1.8rem !important; height: 50px !important; width: 70px !important; background: #f0f0f0 !important; border-radius: 6px !important; }
-.flatpickr-am-pm { font-size: 1rem !important; height: 50px !important; width: 45px !important; background: #f0f0f0 !important; border-radius: 6px !important; margin-left: 6px; }
+/* =========================================
+   6. MODAL & FORM SPACING (WITH RED BORDER)
+   ========================================= */
+.modal-content {
+    max-height: 85vh !important;
+    overflow-y: auto !important;
+    display: block !important;
+    position: relative !important;
+    padding: 30px !important;
+    border: 3px solid var(--accent) !important;
+}
+
+.modal-content h3#modal-title { font-size: 1.4rem !important; margin-bottom: 15px !important; } 
+.modal-content h4, .picker-card h4 { font-size: 1rem !important; }
+
+.modal-content input,
+.modal-content select,
+.modal-content textarea {
+    margin-bottom: 15px !important;
+    width: 100% !important;
+    padding: 12px !important;
+}
+
+.modal-content::-webkit-scrollbar { width: 8px; }
+.modal-content::-webkit-scrollbar-track { background: transparent; }
+.modal-content::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 4px; }
+
+.login-card { border: 3px solid var(--accent) !important; }
 
 /* =========================================
-   6. DARK MODE (REQUESTED COLORS)
+   7. DARK MODE FIXES
    ========================================= */
-/* Black Background */
 body:not(.light-mode) { background-color: #000000 !important; }
 
-/* Grey Blocks */
 body:not(.light-mode) .stat-card-centered, 
 body:not(.light-mode) .stats-col, 
 body:not(.light-mode) .side-link, 
 body:not(.light-mode) .card, 
 body:not(.light-mode) .picker-card,
 body:not(.light-mode) .login-card { 
-    background-color: #333333; 
-    color: #ffffff; 
+    background-color: #333333 !important; 
+    color: #ffffff !important; 
     box-shadow: 0 4px 10px rgba(255,255,255,0.1); 
-    border-left-color: #555; /* Default border color */
+    border-color: var(--accent) !important;
 }
 
-/* White Text */
-body:not(.light-mode) h1,
-body:not(.light-mode) h2,
-body:not(.light-mode) h3,
-body:not(.light-mode) h4,
-body:not(.light-mode) h5,
-body:not(.light-mode) h6,
-body:not(.light-mode) li,
-body:not(.light-mode) span:not(.stat-number),
-body:not(.light-mode) div,
-body:not(.light-mode) label,
-body:not(.light-mode) input,
-body:not(.light-mode) .flatpickr-day {
+body:not(.light-mode) .modal-content {
+    background-color: #222 !important;
+    color: white !important;
+    border: 3px solid var(--accent) !important;
+}
+
+body:not(.light-mode) h1, body:not(.light-mode) h2, body:not(.light-mode) h3, 
+body:not(.light-mode) h4, body:not(.light-mode) h5, body:not(.light-mode) h6,
+body:not(.light-mode) li, body:not(.light-mode) span:not(.stat-number),
+body:not(.light-mode) div, body:not(.light-mode) label, body:not(.light-mode) input {
     color: #ffffff !important;
 }
 
-/* Red Numbers */
 body:not(.light-mode) .stat-number { color: #d32f2f !important; }
 
-/* Inputs in Dark Mode */
 body:not(.light-mode) input, 
 body:not(.light-mode) textarea,
 body:not(.light-mode) select {
-    background-color: #444; 
-    border-color: #555; 
-    color: white;
-}
-body:not(.light-mode) .flatpickr-time input, 
-body:not(.light-mode) .flatpickr-am-pm { 
     background-color: #444 !important; 
-    color: #fff !important; 
+    border-color: #555 !important; 
+    color: white !important;
 }
+
 /* =========================================
-   7. FLATPICKR DARK MODE FIX
+   8. CALENDAR STYLING
    ========================================= */
+.flatpickr-calendar {
+    border: 3px solid var(--accent) !important;
+    border-radius: 8px !important;
+}
+
 body:not(.light-mode) .flatpickr-calendar,
 body:not(.light-mode) .flatpickr-months,
 body:not(.light-mode) .flatpickr-weekdays,
 body:not(.light-mode) .flatpickr-weekday {
     background: #333 !important;
     box-shadow: 0 4px 15px rgba(255,255,255,0.1) !important;
+    color: #fff !important; fill: #fff !important;
 }
 
-body:not(.light-mode) .flatpickr-day {
-    color: #fff !important;
-}
+.flatpickr-current-month { padding-top: 15px !important; height: 40px !important; }
+body:not(.light-mode) .flatpickr-month,
+body:not(.light-mode) .flatpickr-current-month,
+body:not(.light-mode) .flatpickr-current-month .cur-year,
+body:not(.light-mode) .flatpickr-current-month .flatpickr-monthDropdown-months { color: #fff !important; fill: #fff !important; }
+body:not(.light-mode) .flatpickr-prev-month,
+body:not(.light-mode) .flatpickr-next-month { color: #fff !important; fill: #fff !important; padding-top: 10px !important; }
+body:not(.light-mode) .flatpickr-prev-month svg,
+body:not(.light-mode) .flatpickr-next-month svg { fill: #fff !important; }
 
+body:not(.light-mode) .flatpickr-am-pm,
+body:not(.light-mode) .flatpickr-time .flatpickr-am-pm { color: #fff !important; background: #444 !important; }
+
+body:not(.light-mode) .flatpickr-day { color: #fff !important; }
 body:not(.light-mode) .flatpickr-day:hover,
-body:not(.light-mode) .flatpickr-day:focus {
-    background: #555 !important;
-    border-color: #555 !important;
+body:not(.light-mode) .flatpickr-day:focus { background: #555 !important; border-color: #555 !important; }
+body:not(.light-mode) .flatpickr-day.selected { background: #d32f2f !important; border-color: #d32f2f !important; color: #fff !important; }
+body:not(.light-mode) .flatpickr-time { background: #333 !important; }
+body:not(.light-mode) .flatpickr-time input { background: #444 !important; color: #fff !important; }
+
+/* =========================================
+   9. INFO PAGE CALENDAR LAYOUT & TEXT FIXES
+   ========================================= */
+/* CENTER THE CALENDAR CONTAINER */
+#info-calendar-container {
+    width: 100% !important;
+    max-width: 900px !important; /* Prevents it from being too wide */
+    margin: 0 auto 30px auto !important; /* Centers it horizontally */
+    display: block !important;
 }
 
-body:not(.light-mode) .flatpickr-day.selected {
-    background: #d32f2f !important;
-    border-color: #d32f2f !important;
-    color: #fff !important;
+/* Reset Flatpickr to fit container */
+#info-calendar-container .flatpickr-calendar {
+    width: 100% !important;
+    max-width: none !important;
+    box-shadow: none !important;
 }
 
-body:not(.light-mode) .flatpickr-current-month .flatpickr-monthDropdown-months,
-body:not(.light-mode) .flatpickr-current-month input.cur-year {
-    color: #fff !important;
-    background: #333 !important;
+#info-calendar-container .flatpickr-days { width: 100% !important; }
+#info-calendar-container .dayContainer {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: none !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-around !important;
 }
 
-body:not(.light-mode) .flatpickr-time {
-    background: #333 !important;
-    border-top: 1px solid #555 !important;
+#info-calendar-container .flatpickr-day {
+    flex-basis: 14.28% !important;
+    max-width: 14.28% !important;
+    height: 60px !important;
+    line-height: 60px !important;
+    font-size: 1.1rem !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: 1px solid transparent;
 }
+
+/* FONT SIZE INCREASES (+3px approx) */
+.info-header-text { font-size: 1.3rem !important; } /* Big Title */
+.info-status-text { font-size: 1.1rem !important; } /* No Plans Text */

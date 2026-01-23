@@ -1,6 +1,6 @@
 {% extends 'layout.html' %}
 
-{% block title %}ROUTINES{% endblock %}
+{% block title %}ROUTINE HUB - ROUTINES{% endblock %}
 
 {% block top_cards %}
   <div class="stat-card-centered">
@@ -79,17 +79,16 @@
         <option value="Low">LOW PRIORITY</option>
       </select>
       
-      <div style="display:flex; gap:10px;">
-        <div style="flex:1;">
-            <label style="font-size:0.8rem;">START</label>
-            <div id="start-time-container"></div>
-            <input type="text" id="r-start" style="display:none;">
-        </div>
-        <div style="flex:1;">
-            <label style="font-size:0.8rem;">END</label>
-            <div id="end-time-container"></div>
-            <input type="text" id="r-end" style="display:none;">
-        </div>
+      <div style="margin-bottom: 20px;">
+          <h4 style="margin: 0 0 10px 0; color:#d32f2f; font-size: 0.9rem;">START TIME</h4>
+          <div id="start-time-container" style="display: flex; justify-content: center;"></div>
+          <input type="text" id="r-start" style="display:none;">
+      </div>
+
+      <div style="margin-bottom: 20px;">
+          <h4 style="margin: 0 0 10px 0; color:#d32f2f; font-size: 0.9rem;">END TIME</h4>
+          <div id="end-time-container" style="display: flex; justify-content: center;"></div>
+          <input type="text" id="r-end" style="display:none;">
       </div>
 
       <div style="margin-top:20px; display:flex; gap:10px;">

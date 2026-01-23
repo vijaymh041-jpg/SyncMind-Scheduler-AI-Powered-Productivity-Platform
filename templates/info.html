@@ -1,127 +1,73 @@
 {% extends 'layout.html' %}
 
-{% block title %}INFO & SCHEDULE{% endblock %}
+{% block title %}INFO{% endblock %}
 
 {% block main %}
-  <div class="card" style="text-align:center; margin-bottom: 25px;">
-    <h3>SELECT A DATE TO VIEW SCHEDULE</h3>
-    <div id="info-calendar" style="display:inline-block; margin-top:15px;"></div>
-  </div>
+  <div class="stats-col" style="text-align:center; min-height: 80vh; display: flex; flex-direction: column; align-items: center;">
+    
+    <h3 class="info-header-text" style="margin-bottom:20px; color:#d32f2f;">
+        SELECT A DATE TO VIEW SCHEDULE
+    </h3>
 
-  <div id="schedule-results" style="display:none;">
-    <h3 id="selected-date-header" style="margin-bottom:20px; color:#d32f2f;">SCHEDULE FOR ...</h3>
-
-    <div class="card list-box" style="margin-bottom: 20px;">
-      <h4>TASKS</h4>
-      <div id="info-tasks-list"></div>
+    <div id="info-calendar-container">
+        <input type="text" id="info-date-picker" style="display:none;">
+        <div id="inline-calendar"></div>
     </div>
 
-    <div class="card list-box" style="margin-bottom: 20px;">
-      <h4>ROUTINES (DAILY)</h4>
-      <div id="info-routines-list"></div>
+    <h2 id="schedule-header" style="margin-top:20px;">
+        {{ user_name }}, YOUR SCHEDULE IS FREE
+    </h2>
+    
+    <div id="schedule-results" style="width:100%; text-align:left; max-width:600px; margin-top:20px;">
+        <p class="info-status-text" style="text-align:center; color:#888;">
+            NO PLANS, TASKS OR ROUTINES ON THIS DATE
+        </p>
     </div>
-
-    <div class="card list-box" style="margin-bottom: 20px;">
-      <h4>PLANS</h4>
-      <div id="info-plans-list"></div>
-    </div>
-  </div>
-
-  <div id="empty-state" class="card" style="display:none; text-align:center; padding: 40px;">
-    <h2 style="color:#d32f2f;">NO PLANS, TASKS AND ROUTINES ON THIS DATE</h2>
-    <p style="font-size:1.2rem; margin-top:10px;">USER, YOUR SCHEDULE IS FREE</p>
   </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  flatpickr("#info-calendar", {
+  // Initialize Full Width Calendar
+  flatpickr("#inline-calendar", {
     inline: true,
     dateFormat: "Y-m-d",
-    onChange: function(selectedDates, dateStr, instance) {
-      fetchSchedule(dateStr);
+    onChange: async function(selected, dateStr) {
+        document.getElementById('schedule-header').innerHTML = "LOADING SCHEDULE...";
+        document.getElementById('schedule-results').innerHTML = "";
+
+        const res = await fetch('/get_schedule', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ date: dateStr })
+        });
+        
+        const data = await res.json();
+        
+        const userName = "{{ user_name }}"; 
+
+        if (data.tasks.length === 0 && data.plans.length === 0 && data.routines.length === 0) {
+            document.getElementById('schedule-header').innerHTML = `${userName}, YOUR SCHEDULE IS FREE`;
+            // Applied class here as well for dynamic updates
+            document.getElementById('schedule-results').innerHTML = '<p class="info-status-text" style="text-align:center; color:#888;">NO PLANS, TASKS OR ROUTINES ON THIS DATE</p>';
+        } else {
+            document.getElementById('schedule-header').innerHTML = `SCHEDULE FOR ${dateStr}`;
+            let html = '<ul style="list-style:none; padding:0;">';
+            
+            data.tasks.forEach(t => {
+                html += `<li style="background:#fff; padding:10px; margin-bottom:5px; border-left:4px solid #d32f2f; color:#333;"><strong>TASK:</strong> ${t.title} <span style="float:right">${t.deadline_time}</span></li>`;
+            });
+            data.routines.forEach(r => {
+                html += `<li style="background:#fff; padding:10px; margin-bottom:5px; border-left:4px solid #ff9800; color:#333;"><strong>ROUTINE:</strong> ${r.name} <span style="float:right">${r.start_time} - ${r.end_time}</span></li>`;
+            });
+            data.plans.forEach(p => {
+                html += `<li style="background:#fff; padding:10px; margin-bottom:5px; border-left:4px solid #2196f3; color:#333;"><strong>PLAN:</strong> ${p.title} <span style="float:right">${p.time}</span></li>`;
+            });
+            
+            html += '</ul>';
+            document.getElementById('schedule-results').innerHTML = html;
+        }
     }
   });
-
-  async function fetchSchedule(dateStr) {
-    document.getElementById('selected-date-header').innerText = "SCHEDULE FOR " + dateStr;
-    
-    try {
-      const res = await fetch('/get_schedule', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({date: dateStr})
-      });
-      
-      const data = await res.json();
-      renderLists(data);
-      
-    } catch(err) {
-      console.error(err);
-    }
-  }
-
-  function renderLists(data) {
-    const tasksDiv = document.getElementById('info-tasks-list');
-    const routinesDiv = document.getElementById('info-routines-list');
-    const plansDiv = document.getElementById('info-plans-list');
-    const resultsSection = document.getElementById('schedule-results');
-    const emptyState = document.getElementById('empty-state');
-
-    // Clear previous
-    tasksDiv.innerHTML = '';
-    routinesDiv.innerHTML = '';
-    plansDiv.innerHTML = '';
-
-    let hasItems = false;
-
-    // Render Tasks
-    if (data.tasks.length > 0) {
-      hasItems = true;
-      let html = '<ul class="list">';
-      data.tasks.forEach(t => {
-        html += `<li><strong>${t.title}</strong> <small>(${t.priority})</small></li>`;
-      });
-      html += '</ul>';
-      tasksDiv.innerHTML = html;
-    } else {
-      tasksDiv.innerHTML = '<p class="muted">No Tasks.</p>';
-    }
-
-    // Render Routines
-    if (data.routines.length > 0) {
-      hasItems = true;
-      let html = '<ul class="list">';
-      data.routines.forEach(r => {
-        html += `<li><strong>${r.name}</strong> <small>${r.start_time} - ${r.end_time}</small></li>`;
-      });
-      html += '</ul>';
-      routinesDiv.innerHTML = html;
-    } else {
-      routinesDiv.innerHTML = '<p class="muted">No Routines.</p>';
-    }
-
-    // Render Plans
-    if (data.plans.length > 0) {
-      hasItems = true;
-      let html = '<ul class="list">';
-      data.plans.forEach(p => {
-        html += `<li><strong>${p.title}</strong> <small>at ${p.time}</small></li>`;
-      });
-      html += '</ul>';
-      plansDiv.innerHTML = html;
-    } else {
-      plansDiv.innerHTML = '<p class="muted">No Plans.</p>';
-    }
-
-    // Toggle Views
-    if (hasItems) {
-      resultsSection.style.display = 'block';
-      emptyState.style.display = 'none';
-    } else {
-      resultsSection.style.display = 'none';
-      emptyState.style.display = 'block';
-    }
-  }
 </script>
 {% endblock %}
