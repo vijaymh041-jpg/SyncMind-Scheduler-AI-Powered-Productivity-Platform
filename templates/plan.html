@@ -3,98 +3,201 @@
 {% block title %}PLANS{% endblock %}
 
 {% block top_cards %}
-    <div class="card stat stat-card-centered">
-      <div class="stat-label">CREATED TODAY</div>
-      <div class="stat-number">{{ todays_count }}</div>
-    </div>
-    <div class="card stat stat-card-centered">
-      <div class="stat-label">COMPLETED</div>
-      <div class="stat-number">{{ completed_count }}</div>
-    </div>
-    <div class="card stat stat-card-centered">
-      <div class="stat-label">PENDING</div>
-      <div class="stat-number">{{ pending_count }}</div>
-    </div>
-    <div class="card add-card stat-card-centered" onclick="toggleAddSection('add-plan-form-wrap')" style="cursor: pointer;">
-        <div class="stat-label">ADD NEW</div>
-        <div class="stat-plus">++</div>
-    </div>
+  <div class="stat-card-centered">
+    <div class="stat-label">CREATED TODAY</div>
+    <div class="stat-number">{{ todays_count }}</div>
+  </div>
+  <div class="stat-card-centered">
+    <div class="stat-label">COMPLETED</div>
+    <div class="stat-number">{{ completed_count }}</div>
+  </div>
+  <div class="stat-card-centered">
+    <div class="stat-label">PENDING</div>
+    <div class="stat-number">{{ pending_count }}</div>
+  </div>
 {% endblock %}
 
 {% block main %}
-  <div id="add-plan-form-wrap" class="card" style="display:none; margin-bottom: 25px;">
-    <h3>ADD NEW PLAN</h3>
-    <form id="add-plan-form">
-      <label>TITLE</label>
-      <input id="plan-title" type="text" name="title" required placeholder="E.G., MEETING">
-      <label>PRIORITY</label>
-      <select name="priority">
-        <option value="low">LOW</option>
-        <option value="medium">MEDIUM</option>
-        <option value="high">HIGH</option>
-      </select>
-      
-      <label style="margin-top: 20px; display:block;">SCHEDULE</label>
-      <div class="picker-row">
-          <div class="picker-card">
-              <h4>SELECT DATE</h4>
-              <input type="hidden" name="date" id="hidden-date">
-              <div id="inline-date-picker"></div>
-          </div>
-          <div class="picker-card">
-              <h4>SET TIME</h4>
-              <input type="hidden" name="time" id="hidden-time">
-              <div id="inline-time-picker"></div>
-          </div>
-      </div>
-
-      <button class="btn" type="submit" style="margin-top: 15px; width:100%;">ADD PLAN</button>
-    </form>
+  <div class="add-action-bar clickable-bar" onclick="openModal()">
+    <span class="action-text">ADD PLAN</span>
   </div>
 
-  <div class="card list-box">
-    <h3>YOUR PLANS</h3>
-    <table class="tasks-table">
-      <thead><tr><th>TITLE</th><th>DATE & TIME</th><th>PRIORITY</th><th>ACTION</th></tr></thead>
-      <tbody>
-        {% for p in plans %}
-          <tr>
-            <td><strong>{{ p.title }}</strong></td>
-            <td>{{ p.date }} {{ p.time }}</td>
-            <td><span class="text-priority-{{ p.priority|default('low') }}">{{ p.priority|default('low') }}</span></td>
-            <td>
-              <button class="btn small finish-btn finish-plan" data-id="{{ p._id }}">FINISH</button>
-              <button class="btn small danger del-plan" data-id="{{ p._id }}">DELETE</button>
-            </td>
-          </tr>
-        {% else %}
-          <tr><td colspan="4" style="text-align:center; padding: 20px;">NO PLANS.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="stats-col">
+    <h4 class="text-priority-low">YOUR PLANS</h4>
+    <ul id="plan-list">
+      {% for p in plans %}
+      <li id="row-{{ p._id }}" 
+          data-id="{{ p._id }}"
+          data-title="{{ p.title }}"
+          data-desc="{{ p.description }}"
+          data-prio="{{ p.priority }}"
+          data-date="{{ p.date }}"
+          data-time="{{ p.time }}"
+          style="display:flex; justify-content:space-between; align-items:center;">
+        
+        <div>
+          <strong style="font-size:1.1rem;">{{ p.title }}</strong>
+          <br>
+          <small style="color:#666;">{{ p.description }}</small>
+          <br>
+          <small style="color:#888;">Date: {{ p.date }} at {{ p.time }}</small>
+        </div>
+        
+        <div style="text-align:right;">
+          {% if p.status == 'finished' %}
+            <span style="color:green; font-weight:900; margin-right:15px; font-size:0.9rem;">COMPLETED</span>
+          {% else %}
+            <span style="color:#d32f2f; font-weight:900; margin-right:15px; font-size:0.9rem;">NOT COMPLETED</span>
+          {% endif %}
+
+          {% if p.status != 'finished' %}
+            <button onclick="editPlan(this)" style="background:none; border:none; cursor:pointer; font-size:1.2rem; margin-right:5px;" title="Edit">✏️</button>
+            <button onclick="finishPlan('{{ p._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem; margin-right:5px;" title="Finish">✅</button>
+          {% endif %}
+          <button onclick="deletePlan('{{ p._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem;" title="Delete">❌</button>
+        </div>
+      </li>
+      {% else %}
+      <li style="text-align:center; color:#aaa; padding:20px;">NO PLANS FOUND.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div id="add-modal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div class="modal-content" style="background:white; padding:30px; border-radius:12px; width:90%; max-width:400px; text-align:center; box-shadow:0 5px 15px rgba(0,0,0,0.3);">
+      <h3 id="modal-title" style="margin-top:0; color:#d32f2f;">ADD NEW PLAN</h3>
+      
+      <input type="hidden" id="p-id">
+
+      <input type="text" id="p-title" placeholder="PLAN TITLE (MANDATORY)" style="width:100%; padding:10px; margin-bottom:10px; border:2px solid #eee; border-radius:6px; font-weight:900;">
+      
+      <textarea id="p-desc" placeholder="DESCRIPTION (MANDATORY)" rows="3" style="width:100%; padding:10px; margin-bottom:15px; border:2px solid #eee; border-radius:6px; font-weight:900; resize:none; font-family:inherit;"></textarea>
+
+      <select id="p-priority" style="width:100%; padding:10px; margin-bottom:15px; border:2px solid #eee; border-radius:6px; font-weight:900;">
+        <option value="High">HIGH PRIORITY</option>
+        <option value="Medium">MEDIUM PRIORITY</option>
+        <option value="Low">LOW PRIORITY</option>
+      </select>
+      
+      <div class="picker-row">
+        <div class="picker-card" style="border:none; box-shadow:none; padding:0;">
+          <h4 style="font-size:0.8rem; margin-bottom:5px;">DATE</h4>
+          <input type="text" id="p-date" style="display:none;">
+          <div id="calendar-container"></div>
+        </div>
+      </div>
+
+      <div class="picker-row">
+        <div class="picker-card" style="border:none; box-shadow:none; padding:0;">
+          <h4 style="font-size:0.8rem; margin-bottom:5px;">TIME</h4>
+          <input type="text" id="p-time" style="display:none;">
+          <div id="time-container"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px; display:flex; gap:10px;">
+        <button id="btn-submit" onclick="submitPlan()" style="flex:1; background:#d32f2f; color:white; border:none; padding:12px; border-radius:6px; font-weight:900; cursor:pointer;">ADD</button>
+        <button onclick="closeModal()" style="flex:1; background:#ccc; color:#333; border:none; padding:12px; border-radius:6px; font-weight:900; cursor:pointer;">CANCEL</button>
+      </div>
+    </div>
   </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-    // Initialize Pickers
-    flatpickr("#inline-date-picker", {
-        inline: true, dateFormat: "Y-m-d",
-        onChange: function(d, s) { document.getElementById('hidden-date').value = s; }
-    });
-    flatpickr("#inline-time-picker", {
-        inline: true, enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true,
-        onChange: function(d, s) { document.getElementById('hidden-time').value = s; }
-    });
+  let datePicker, timePicker;
 
-    document.getElementById('add-plan-form').addEventListener('submit', async e=>{
-      e.preventDefault();
-      const fd=new FormData(e.target);
-      const payload={title:fd.get('title'), priority:fd.get('priority'), date:fd.get('date'), time:fd.get('time')};
-      try { const res=await fetch('/add_plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}); if(res.ok) location.reload(); } catch(e) { console.error(e); }
-    });
-    document.querySelectorAll('.finish-plan').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('MARK FINISHED?')) return; const id = b.getAttribute('data-id'); const res = await fetch(`/finish_plan/${id}`, {method:'DELETE'}); if(res.ok) location.reload(); }});
-    document.querySelectorAll('.del-plan').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('DELETE?')) return; const id = b.getAttribute('data-id'); await fetch(`/delete_plan/${id}`, {method:'DELETE'}); location.reload(); }});
-    function toggleAddSection(id){ const el = document.getElementById(id); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+  function initPickers() {
+    if (!datePicker) {
+      datePicker = flatpickr("#calendar-container", {
+        inline: true, dateFormat: "Y-m-d",
+        onChange: function(selected, dateStr) { document.getElementById('p-date').value = dateStr; }
+      });
+      timePicker = flatpickr("#time-container", {
+        enableTime: true, noCalendar: true, dateFormat: "H:i", inline: true,
+        onChange: function(selected, dateStr) { document.getElementById('p-time').value = dateStr; }
+      });
+    }
+  }
+
+  function openModal() {
+    document.getElementById('p-id').value = '';
+    document.getElementById('p-title').value = '';
+    document.getElementById('p-desc').value = '';
+    document.getElementById('p-date').value = '';
+    document.getElementById('p-time').value = '';
+    document.getElementById('modal-title').innerText = "ADD NEW PLAN";
+    document.getElementById('btn-submit').innerText = "ADD";
+
+    document.getElementById('add-modal').style.display = 'flex';
+    initPickers();
+    datePicker.clear();
+    timePicker.clear();
+  }
+
+  function editPlan(btn) {
+    const li = btn.closest('li');
+    document.getElementById('p-id').value = li.getAttribute('data-id');
+    document.getElementById('p-title').value = li.getAttribute('data-title');
+    document.getElementById('p-desc').value = li.getAttribute('data-desc');
+    document.getElementById('p-priority').value = li.getAttribute('data-prio');
+    
+    const date = li.getAttribute('data-date');
+    const time = li.getAttribute('data-time');
+    document.getElementById('p-date').value = date;
+    document.getElementById('p-time').value = time;
+
+    document.getElementById('modal-title').innerText = "EDIT PLAN";
+    document.getElementById('btn-submit').innerText = "UPDATE";
+
+    document.getElementById('add-modal').style.display = 'flex';
+    initPickers();
+    datePicker.setDate(date);
+    timePicker.setDate(time, true);
+    event.stopPropagation();
+  }
+
+  function closeModal() {
+    document.getElementById('add-modal').style.display = 'none';
+  }
+
+  async function submitPlan() {
+    const id = document.getElementById('p-id').value;
+    const title = document.getElementById('p-title').value;
+    const description = document.getElementById('p-desc').value;
+    const priority = document.getElementById('p-priority').value;
+    const date = document.getElementById('p-date').value;
+    const time = document.getElementById('p-time').value;
+
+    if(!title || !description || !date || !time) { 
+        alert("ALL FIELDS MANDATORY"); 
+        return; 
+    }
+
+    if(id) {
+        await fetch('/edit_plan/' + id, {
+          method: 'PUT', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ title, description, priority, date, time })
+        });
+    } else {
+        await fetch('/add_plan', {
+          method: 'POST', headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ title, description, priority, date, time })
+        });
+    }
+    window.location.reload();
+  }
+
+  async function finishPlan(id) {
+    if(!confirm("Mark completed?")) return;
+    await fetch(`/finish_plan/${id}`, { method: 'DELETE' });
+    window.location.reload();
+  }
+
+  async function deletePlan(id) {
+    if(!confirm("Delete?")) return;
+    await fetch(`/delete_plan/${id}`, { method: 'DELETE' });
+    window.location.reload();
+  }
 </script>
 {% endblock %}

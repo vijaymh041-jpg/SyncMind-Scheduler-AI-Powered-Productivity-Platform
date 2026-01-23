@@ -3,87 +3,64 @@
 {% block title %}DASHBOARD{% endblock %}
 
 {% block top_cards %}
-  <div class="card stat stat-card-centered">
-    <div class="stat-label">TOTAL TASKS</div>
-    <div class="stat-number">{{ total_tasks or 0 }}</div>
+  <div class="stat-card-centered">
+    <div class="stat-label">CREATED TODAY</div>
+    <div class="stat-number">{{ created_today }}</div>
   </div>
 
-  <div class="card stat stat-card-centered">
-    <div class="stat-label">TOTAL ROUTINES</div>
-    <div class="stat-number">{{ total_routines or 0 }}</div>
+  <div class="stat-card-centered">
+    <div class="stat-label">COMPLETED</div>
+    <div class="stat-number">{{ total_completed }}</div>
   </div>
 
-  <div class="card stat stat-card-centered">
-    <div class="stat-label">TOTAL PLANS</div>
-    <div class="stat-number">{{ total_plans or 0 }}</div>
-  </div>
-
-  <div class="card add-card stat-card-centered" onclick="location.href='{{ url_for('tasks') }}'" style="cursor: pointer; border: 3px dashed #ccc;">
-    <div class="stat-label">ADD NEW</div>
-    <div class="stat-plus">++</div>
+  <div class="stat-card-centered">
+    <div class="stat-label">PENDING</div>
+    <div class="stat-number">{{ total_pending }}</div>
   </div>
 {% endblock %}
 
 {% block main %}
-  <div class="card list-box" style="margin-bottom: 25px;">
-    <h3>ACTIVE TASKS LIST</h3>
-    <table class="tasks-table">
-      <thead><tr><th>TASK</th><th>DEADLINE</th><th>PRIORITY</th></tr></thead>
-      <tbody>
-        {% for t in tasks or [] %}
-        <tr>
-          <td>{{ t.title or t.name }}</td>
-          <td>{{ t.deadline_date or '' }} {{ t.deadline_time or '' }}</td>
-          <td><span class="text-priority-{{ t.priority|default('low') }}">{{ t.priority|default('normal') }}</span></td>
-        </tr>
-        {% else %}
-        <tr><td colspan="3">NO ACTIVE TASKS FOUND.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-
   <div class="stats-row">
     <div class="stats-col">
-      <h4>TOP 5 TASKS <small>(HIGHEST PRIORITY)</small></h4>
-      <ol class="list">
-        {% for t in top_tasks or [] %}
-          <li style="display:flex; justify-content:space-between;">
-            <strong>{{ t.title or t.name }}</strong>
-            <span class="text-priority-{{ t.priority|default('low') }}">{{ t.priority|default('low') }}</span>
-          </li>
+      <h4 class="text-priority-high">TOP TASKS (PENDING)</h4>
+      <ul>
+        {% for t in tasks %}
+        <li>
+          <span>{{ t.title }}</span>
+          <span style="float:right; font-size:0.8rem; color:#888;">{{ t.deadline_date }}</span>
+        </li>
         {% else %}
-          <li>NO TASKS.</li>
+        <li style="color:#aaa;">NO TASKS.</li>
         {% endfor %}
-      </ol>
+      </ul>
     </div>
 
     <div class="stats-col">
-      <h4>TOP 5 ROUTINES <small>(HIGHEST PRIORITY)</small></h4>
-      <ol class="list">
-        {% for r in top_routines or [] %}
-          <li style="display:flex; justify-content:space-between;">
-            <strong>{{ r.name }}</strong>
-            <span class="text-priority-{{ r.priority|default('low') }}">{{ r.priority|default('low') }}</span>
-          </li>
+      <h4 class="text-priority-medium">TOP ROUTINES</h4>
+      <ul>
+        {% for r in top_routines %}
+        <li>
+          <span>{{ r.name }}</span>
+          <span style="float:right; font-size:0.8rem; color:#888;">{{ r.start_time }}</span>
+        </li>
         {% else %}
-          <li>NO ROUTINES.</li>
+        <li style="color:#aaa;">NO ROUTINES.</li>
         {% endfor %}
-      </ol>
+      </ul>
     </div>
 
     <div class="stats-col">
-      <h4>TOP 5 PLANS <small>(HIGHEST PRIORITY)</small></h4>
-      <ol class="list">
-        {% for p in top_plans or [] %}
-          <li style="display:flex; justify-content:space-between;">
-            <strong>{{ p.title }}</strong>
-            <span class="text-priority-{{ p.priority|default('low') }}">{{ p.priority|default('low') }}</span>
-          </li>
+      <h4 class="text-priority-low">TOP PLANS</h4>
+      <ul>
+        {% for p in top_plans %}
+        <li>
+          <span>{{ p.title }}</span>
+          <span style="float:right; font-size:0.8rem; color:#888;">{{ p.date }}</span>
+        </li>
         {% else %}
-          <li>NO PLANS.</li>
+        <li style="color:#aaa;">NO PLANS.</li>
         {% endfor %}
-      </ol>
+      </ul>
     </div>
   </div>
 {% endblock %}

@@ -1,327 +1,100 @@
 /* =========================================
-   1. GLOBAL TYPOGRAPHY (BLOCK & TINY)
+   1. GLOBAL TYPOGRAPHY (12PX)
    ========================================= */
-:root {
-    --accent: #d32f2f; /* Red */
-}
-
-/* GLOBAL RESET FOR SIZING */
-* {
-    box-sizing: border-box !important; /* Critical fix for overflow */
-    text-transform: uppercase !important;
-    font-weight: 900 !important; /* Maximum Thickness */
-    letter-spacing: 0.5px;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
-
-body {
-    font-size: 10.5px; /* Decreased size by 2 points */
-    line-height: 1.4;
-    background-color: #f4f6f8;
-}
-
-h1, h2, h3, h4, h5, h6 {
-    font-weight: 900 !important;
-    letter-spacing: 0.5px;
-}
+:root { --accent: #d32f2f; }
+* { box-sizing: border-box !important; text-transform: uppercase !important; font-weight: 900 !important; letter-spacing: 0.5px; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+body { font-size: 12px; line-height: 1.4; background-color: #f4f6f8; margin: 0; }
+h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
 
 /* =========================================
-   2. DATE & TIME PICKER CARDS (MINIATURE)
+   2. RED TASK BAR HEADER
    ========================================= */
-.picker-row {
-    display: flex;
-    gap: 12px;
-    margin-top: 8px;
-    margin-bottom: 15px;
-    flex-wrap: wrap;
-    width: 100%;
+.red-task-bar {
+    background-color: var(--accent); color: white;
+    padding: 15px 25px; display: flex; justify-content: space-between; align-items: center;
+    border-radius: 8px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(211, 47, 47, 0.3);
 }
-
-.picker-card {
-    background: #fff;
-    border-radius: 10px;
-    padding: 12px;
-    box-shadow: 0 3px 6px rgba(0,0,0,0.1);
-    flex: 1;
-    min-width: 200px; /* Reduced minimum width */
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    border: 1px solid #e0e0e0;
-    overflow: visible;
-}
-
-.picker-card h4 {
-    margin-top: 0;
-    margin-bottom: 12px;
-    color: var(--accent);
-    font-size: 0.9rem;
-    border-bottom: 2px solid #eee;
-    width: 100%;
-    text-align: center;
-    padding-bottom: 6px;
-}
-
-/* --- CALENDAR FIXES --- */
-.flatpickr-calendar {
-    width: 100% !important;
-    max-width: 300px !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: transparent !important;
-    margin: 0 auto !important;
-}
-
-.flatpickr-months { margin-bottom: 8px !important; }
-.flatpickr-current-month { font-size: 0.9rem !important; padding-top: 0 !important; }
-.flatpickr-month { height: 30px !important; }
-
-.flatpickr-weekday {
-    color: #333 !important;
-    font-size: 0.75rem !important;
-    font-weight: 900 !important;
-}
-
-.dayContainer {
-    padding: 0 2px;
-}
-
-/* GRID ALIGNMENT */
-.flatpickr-day {
-    flex-basis: 14.28% !important;
-    max-width: 14.28% !important;
-    height: 32px !important;
-    line-height: 32px !important;
-    font-size: 0.8rem !important;
-    font-weight: 800 !important;
-    border-radius: 4px !important;
-    margin-top: 2px !important;
-}
-
-.flatpickr-day.selected {
-    background: var(--accent) !important;
-    border-color: var(--accent) !important;
-    color: #fff !important;
-}
-
-/* --- TIME PICKER FIXES --- */
-.flatpickr-time {
-    border: none !important;
-    max-height: none !important;
-    height: auto !important;
-    margin-top: 10px !important;
-    display: flex !important;
-    justify-content: center !important;
-    align-items: center !important;
-    padding-bottom: 8px !important;
-    overflow: visible !important;
-}
-
-.flatpickr-time .numInputWrapper {
-    height: auto !important;
-    width: auto !important;
-    flex: 0 0 auto !important;
-    padding: 0 4px;
-}
-
-.flatpickr-time input {
-    font-size: 1.8rem !important;
-    font-weight: 900 !important;
-    height: 50px !important;
-    line-height: 50px !important;
-    background: #f0f0f0 !important;
-    border-radius: 6px !important;
-    width: 70px !important;
-    text-align: center !important;
-    color: #333 !important;
-    border: 2px solid transparent !important;
-}
-
-.flatpickr-time input:focus {
-    background: #fff !important;
-    border-color: var(--accent) !important;
-}
-
-.flatpickr-time-separator {
-    font-size: 1.8rem !important;
-    font-weight: 900 !important;
-    color: #333 !important;
-    height: auto !important;
-    align-self: center;
-}
-
-.flatpickr-am-pm {
-    font-size: 0.9rem !important;
-    font-weight: 900 !important;
-    background: #f0f0f0 !important;
-    border-radius: 6px !important;
-    height: 50px !important;
-    line-height: 50px !important;
-    width: 40px !important;
-    margin-left: 6px;
-    cursor: pointer;
-}
-
-.flatpickr-am-pm:hover, .flatpickr-am-pm:focus {
-    background: #e0e0e0 !important;
-}
-
-.numInputWrapper span.arrowUp,
-.numInputWrapper span.arrowDown {
-    display: block !important;
-    opacity: 0;
-    height: 50% !important;
-    width: 100% !important;
-    position: absolute;
-    right: 0;
-    z-index: 10;
-    cursor: pointer;
-}
-
-.numInputWrapper:hover {
-    background: rgba(0,0,0,0.05);
-    border-radius: 6px;
-}
+.red-task-bar .app-title { color: white; margin: 0; font-size: 1.6rem; }
 
 /* =========================================
-   3. TOP STAT CARDS (HORIZONTAL ROW)
+   3. NEW ADD ACTION BAR (THE RED BAR)
    ========================================= */
-.top-cards {
-    display: flex;
-    flex-direction: row;
-    gap: 15px;
+.add-action-bar {
+    background-color: var(--accent);
+    color: white;
     width: 100%;
-    margin-bottom: 20px;
-}
-
-.stat-card-centered {
-    flex: 1;
+    padding: 15px; /* Same padding as header */
+    border-radius: 8px;
+    margin-bottom: 25px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
     display: flex;
-    flex-direction: column;
     justify-content: center;
     align-items: center;
-    text-align: center;
-    min-height: 120px;
-    background: var(--surface, #ffffff);
-    border-radius: 12px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    border-left: 6px solid var(--accent, #d32f2f);
-    padding: 15px;
+    gap: 30px; /* Space between links */
 }
 
-.stat-label {
-    font-size: 0.85rem;
-    color: #444;
-    margin-bottom: 8px;
-}
-
-.stat-number {
-    font-size: 2.5rem;
-    color: var(--accent, #d32f2f);
-    line-height: 1;
-}
-
-.stat-plus {
-    font-size: 2.5rem;
-    line-height: 1;
-    color: var(--accent, #d32f2f);
-}
-
-/* =========================================
-   4. BOTTOM LISTS (VERTICAL STACK - FIXED SIZE)
-   ========================================= */
-.stats-row {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    width: 100%; /* Matches container width */
-    margin-top: 20px;
-}
-
-.stats-col {
-    width: 100%;
-    background: #fff;
-    border-radius: 12px;
-    padding: 20px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    border-left: 6px solid #222;
-}
-
-.stats-col h4 {
-    font-size: 1.1rem;
-    margin-bottom: 15px;
-    border-bottom: 2px solid #eee;
-    padding-bottom: 8px;
-}
-
-.stats-col li {
-    padding: 10px 0;
-    border-bottom: 1px solid #f0f0f0;
-    font-size: 0.9rem;
-}
-
-/* =========================================
-   5. SIDEBAR NAVIGATION
-   ========================================= */
-.side-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding-top: 15px;
-}
-
-.side-link {
-    display: flex;
-    align-items: center;
-    padding: 15px 20px;
-    background-color: #fff;
-    color: #333;
+.add-action-bar .action-link {
+    color: white;
     text-decoration: none;
-    font-size: 0.95rem;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+    border-bottom: 2px solid transparent; /* Invisible border for hover effect */
     transition: 0.2s;
 }
 
-.side-link:hover, .side-link.active {
-    background-color: #f5f5f5;
-    color: var(--accent, #d32f2f);
-    border-left: 6px solid var(--accent, #d32f2f);
+.add-action-bar .action-link:hover {
+    border-bottom: 2px solid white; /* Underline on hover */
+    opacity: 1;
 }
 
-.nav-icon {
+.add-action-bar .divider {
+    color: rgba(255, 255, 255, 0.5);
     font-size: 1.2rem;
-    margin-right: 12px;
 }
 
 /* =========================================
-   6. DARK MODE & UTILITIES
+   4. LAYOUT BLOCKS & STAT CARDS
    ========================================= */
-.text-priority-high { color: #d32f2f !important; }
-.text-priority-medium { color: #f57c00 !important; }
-.text-priority-low { color: #388e3c !important; }
+.top-cards { display: flex; flex-direction: row; gap: 12px; width: 100%; margin-bottom: 20px; }
 
-@media (max-width: 1000px) {
-    .top-cards { flex-direction: column; }
-    .picker-row { flex-direction: column; }
+.stat-card-centered {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    min-height: 120px; background: #fff; border-radius: 8px; border-left: 5px solid var(--accent); padding: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
 }
+.stat-label { font-size: 0.9rem; color: #444; margin-bottom: 8px; }
+.stat-number { font-size: 2.5rem; color: var(--accent); line-height: 1; }
 
-body:not(.light-mode) .stat-card-centered,
-body:not(.light-mode) .stats-col,
-body:not(.light-mode) .side-link,
-body:not(.light-mode) .card,
-body:not(.light-mode) .picker-card {
-    background-color: #1a1a1a;
-    color: #fff;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-}
+.stats-row { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: 15px; }
+.stats-col { width: 100%; background: #fff; border-radius: 8px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); border-left: 5px solid #222; }
+.stats-col h4 { font-size: 1.1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; padding-bottom: 6px; }
+.stats-col li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; }
 
-body:not(.light-mode) .flatpickr-time input,
-body:not(.light-mode) .flatpickr-am-pm {
-    background-color: #333 !important;
-    color: #fff !important;
-}
+/* =========================================
+   5. SIDEBAR, PICKERS, CALENDAR
+   ========================================= */
+.side-nav { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
+.side-link { display: flex; align-items: center; padding: 12px 18px; background-color: #fff; color: #333; text-decoration: none; font-size: 0.95rem; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s; }
+.side-link:hover, .side-link.active { background-color: #f5f5f5; color: var(--accent); border-left: 5px solid var(--accent); }
+.nav-icon { font-size: 1.1rem; margin-right: 10px; }
 
-body:not(.light-mode) .flatpickr-time-separator {
-    color: #fff !important;
-}
+.picker-row { display: flex; gap: 12px; width: 100%; margin-bottom: 15px; }
+.picker-card { flex: 1; background: #fff; border-radius: 8px; padding: 12px; border: 2px solid #e0e0e0; display: flex; flex-direction: column; align-items: center; }
+.picker-card h4 { font-size: 1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; width: 100%; text-align: center; color: var(--accent); }
+
+/* Calendar */
+.flatpickr-calendar { width: 100% !important; max-width: 320px !important; margin: 0 auto !important; padding: 8px !important; box-shadow: none !important; border: none !important; }
+.flatpickr-days { width: 100% !important; }
+.dayContainer { width: 100% !important; min-width: 100% !important; padding: 0 !important; justify-content: flex-start !important; }
+.flatpickr-day { flex-basis: 14.28% !important; max-width: 14.28% !important; height: 35px !important; line-height: 35px !important; font-size: 0.9rem !important; margin: 2px 0 !important; border-radius: 5px !important; }
+.flatpickr-day.selected { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
+
+/* Time Picker Inputs */
+.flatpickr-time { margin-top: 8px !important; }
+.flatpickr-time input { font-size: 1.8rem !important; height: 50px !important; width: 70px !important; background: #f0f0f0 !important; border-radius: 6px !important; }
+.flatpickr-am-pm { font-size: 1rem !important; height: 50px !important; width: 45px !important; background: #f0f0f0 !important; border-radius: 6px !important; margin-left: 6px; }
+
+/* Dark Mode */
+body:not(.light-mode) .stat-card-centered, body:not(.light-mode) .stats-col, body:not(.light-mode) .side-link, body:not(.light-mode) .card, body:not(.light-mode) .picker-card { background-color: #1a1a1a; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
+body:not(.light-mode) .flatpickr-time input, body:not(.light-mode) .flatpickr-am-pm { background-color: #333 !important; color: #fff !important; }

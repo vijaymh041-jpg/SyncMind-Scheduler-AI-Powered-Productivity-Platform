@@ -3,109 +3,214 @@
 {% block title %}TASKS{% endblock %}
 
 {% block top_cards %}
-    <div class="card stat stat-card-centered">
-      <div class="stat-label">CREATED TODAY</div>
-      <div class="stat-number">{{ todays_count }}</div>
-    </div>
-    <div class="card stat stat-card-centered">
-      <div class="stat-label">COMPLETED</div>
-      <div class="stat-number">{{ completed_count }}</div>
-    </div>
-    <div class="card stat stat-card-centered">
-      <div class="stat-label">PENDING</div>
-      <div class="stat-number">{{ pending_count }}</div>
-    </div>
-    <div class="card add-card stat-card-centered" onclick="toggleAddSection('add-task-form-wrap')" style="cursor: pointer;">
-        <div class="stat-label">ADD NEW</div>
-        <div class="stat-plus">++</div>
-    </div>
+  <div class="stat-card-centered">
+    <div class="stat-label">CREATED TODAY</div>
+    <div class="stat-number">{{ todays_count }}</div>
+  </div>
+  <div class="stat-card-centered">
+    <div class="stat-label">COMPLETED</div>
+    <div class="stat-number">{{ completed_count }}</div>
+  </div>
+  <div class="stat-card-centered">
+    <div class="stat-label">PENDING</div>
+    <div class="stat-number">{{ pending_count }}</div>
+  </div>
 {% endblock %}
 
 {% block main %}
-  <div id="add-task-form-wrap" class="card" style="display:none; margin-bottom: 25px;">
-    <h3>ADD NEW TASK</h3>
-    <form id="add-task-form">
-      <label>TASK TITLE</label>
-      <input id="task-title" type="text" name="title" required placeholder="E.G., PAY BILL">
-      
-      <label>PRIORITY</label>
-      <select id="task-priority" name="priority">
-        <option value="low">LOW</option>
-        <option value="medium">MEDIUM</option>
-        <option value="high">HIGH</option>
-      </select>
-
-      <label style="margin-top: 20px; display:block;">SCHEDULE</label>
-      <div class="picker-row">
-          <div class="picker-card">
-              <h4>SELECT DATE</h4>
-              <input type="hidden" name="date" id="hidden-date"> <div id="inline-date-picker"></div> </div>
-
-          <div class="picker-card">
-              <h4>SET TIME</h4>
-              <input type="hidden" name="time" id="hidden-time"> <div id="inline-time-picker"></div> </div>
-      </div>
-
-      <button type="submit" class="btn" style="margin-top: 15px; width:100%; font-size: 1.2rem;">CREATE TASK</button>
-    </form>
+  <div class="add-action-bar clickable-bar" onclick="openModal()">
+    <span class="action-text">ADD TASK</span>
   </div>
 
-  <div class="list-box card">
-    <h3>ALL TASKS LIST</h3>
-    <table class="tasks-table">
-      <thead>
-        <tr><th>TITLE</th><th>PRIORITY</th><th>DEADLINE</th><th>ACTION</th></tr>
-      </thead>
-      <tbody>
-        {% for t in tasks %}
-          <tr>
-            <td><strong>{{ t.title }}</strong></td>
-            <td><span class="text-priority-{{ t.priority|default('low') }}">{{ t.priority|default('low') }}</span></td>
-            <td>{% if t.deadline_date %}{{ t.deadline_date }} {{ t.deadline_time }}{% else %}<span class="muted">-</span>{% endif %}</td>
-            <td>
-              <button class="btn small finish-btn finish-task" data-id="{{ t._id }}">FINISH</button>
-              <button class="btn small danger del-task" data-id="{{ t._id }}">DELETE</button>
-            </td>
-          </tr>
-        {% else %}
-          <tr><td colspan="4" style="text-align:center; padding: 20px;">NO TASKS FOUND.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  <div class="stats-col">
+    <h4 class="text-priority-high">YOUR TASKS</h4>
+    <ul id="task-list">
+      {% for t in tasks %}
+      <li id="row-{{ t._id }}" 
+          data-id="{{ t._id }}" 
+          data-title="{{ t.title }}" 
+          data-desc="{{ t.description }}" 
+          data-prio="{{ t.priority }}" 
+          data-date="{{ t.deadline_date }}" 
+          data-time="{{ t.deadline_time }}"
+          style="display:flex; justify-content:space-between; align-items:center;">
+        
+        <div>
+          <strong style="font-size:1.1rem;">{{ t.title }}</strong>
+          <br>
+          <small style="color:#666;">{{ t.description }}</small>
+          <br>
+          <small style="color:#888;">Due: {{ t.deadline_date }} at {{ t.deadline_time }}</small>
+        </div>
+        
+        <div style="text-align:right;">
+          {% if t.status == 'finished' %}
+            <span style="color:green; font-weight:900; margin-right:15px; font-size:0.9rem;">COMPLETED</span>
+          {% else %}
+            <span style="color:#d32f2f; font-weight:900; margin-right:15px; font-size:0.9rem;">NOT COMPLETED</span>
+          {% endif %}
+
+          {% if t.status != 'finished' %}
+            <button onclick="editTask(this)" style="background:none; border:none; cursor:pointer; font-size:1.2rem; margin-right:5px;" title="Edit">✏️</button>
+            <button onclick="finishTask('{{ t._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem; margin-right:5px;" title="Finish">✅</button>
+          {% endif %}
+          <button onclick="deleteTask('{{ t._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem;" title="Delete">❌</button>
+        </div>
+      </li>
+      {% else %}
+      <li style="text-align:center; color:#aaa; padding:20px;">NO TASKS FOUND.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div id="add-modal" class="modal-overlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:1000; justify-content:center; align-items:center;">
+    <div class="modal-content" style="background:white; padding:30px; border-radius:12px; width:90%; max-width:400px; text-align:center; box-shadow:0 5px 15px rgba(0,0,0,0.3);">
+      <h3 id="modal-title" style="margin-top:0; color:#d32f2f;">ADD NEW TASK</h3>
+      
+      <input type="hidden" id="t-id">
+
+      <input type="text" id="t-title" placeholder="TASK TITLE (MANDATORY)" style="width:100%; padding:10px; margin-bottom:10px; border:2px solid #eee; border-radius:6px; font-weight:900;">
+      
+      <textarea id="t-desc" placeholder="DESCRIPTION (MANDATORY)" rows="3" style="width:100%; padding:10px; margin-bottom:15px; border:2px solid #eee; border-radius:6px; font-weight:900; resize:none; font-family:inherit;"></textarea>
+
+      <select id="t-priority" style="width:100%; padding:10px; margin-bottom:15px; border:2px solid #eee; border-radius:6px; font-weight:900;">
+        <option value="High">HIGH PRIORITY</option>
+        <option value="Medium">MEDIUM PRIORITY</option>
+        <option value="Low">LOW PRIORITY</option>
+      </select>
+      
+      <div class="picker-row">
+        <div class="picker-card" style="border:none; box-shadow:none; padding:0;">
+          <h4 style="font-size:0.8rem; margin-bottom:5px;">DATE</h4>
+          <input type="text" id="t-date" style="display:none;">
+          <div id="calendar-container"></div>
+        </div>
+      </div>
+
+      <div class="picker-row">
+        <div class="picker-card" style="border:none; box-shadow:none; padding:0;">
+          <h4 style="font-size:0.8rem; margin-bottom:5px;">TIME</h4>
+          <input type="text" id="t-time" style="display:none;">
+          <div id="time-container"></div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px; display:flex; gap:10px;">
+        <button id="btn-submit" onclick="submitTask()" style="flex:1; background:#d32f2f; color:white; border:none; padding:12px; border-radius:6px; font-weight:900; cursor:pointer;">ADD</button>
+        <button onclick="closeModal()" style="flex:1; background:#ccc; color:#333; border:none; padding:12px; border-radius:6px; font-weight:900; cursor:pointer;">CANCEL</button>
+      </div>
+    </div>
   </div>
 {% endblock %}
 
 {% block extra_scripts %}
-  <script>
-    // Initialize Inline Pickers
-    flatpickr("#inline-date-picker", {
-        inline: true,
-        dateFormat: "Y-m-d",
-        onChange: function(selectedDates, dateStr, instance) {
-            document.getElementById('hidden-date').value = dateStr;
-        }
-    });
+<script>
+  let datePicker, timePicker;
 
-    flatpickr("#inline-time-picker", {
-        inline: true,
-        enableTime: true,
-        noCalendar: true,
-        dateFormat: "H:i",
-        time_24hr: true,
-        onChange: function(selectedDates, dateStr, instance) {
-            document.getElementById('hidden-time').value = dateStr;
-        }
-    });
+  function initPickers() {
+    if (!datePicker) {
+      datePicker = flatpickr("#calendar-container", {
+        inline: true, dateFormat: "Y-m-d",
+        onChange: function(selected, dateStr) { document.getElementById('t-date').value = dateStr; }
+      });
+      timePicker = flatpickr("#time-container", {
+        enableTime: true, noCalendar: true, dateFormat: "H:i", inline: true,
+        onChange: function(selected, dateStr) { document.getElementById('t-time').value = dateStr; }
+      });
+    }
+  }
 
-    // Form Logic
-    document.getElementById('add-task-form').addEventListener('submit', async e=>{
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const payload = {title: fd.get('title'), priority: fd.get('priority'), date: fd.get('date'), time: fd.get('time')};
-      try { const res = await fetch('/add_task', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)}); if(res.ok) location.reload(); } catch(err) { console.error(err); }
-    });
-    document.querySelectorAll('.finish-task').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('MARK FINISHED?')) return; const id = b.getAttribute('data-id'); const res = await fetch(`/finish_task/${id}`, {method:'DELETE'}); if(res.ok) location.reload(); }});
-    document.querySelectorAll('.del-task').forEach(b=>{ b.onclick = async ()=>{ if(!confirm('DELETE PERMANENTLY?')) return; const id = b.getAttribute('data-id'); const res = await fetch(`/delete_task/${id}`, {method:'DELETE'}); if(res.ok) location.reload(); }});
-    function toggleAddSection(id){ const el = document.getElementById(id); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
-  </script>
+  function openModal() {
+    // Reset Form for Adding
+    document.getElementById('t-id').value = '';
+    document.getElementById('t-title').value = '';
+    document.getElementById('t-desc').value = '';
+    document.getElementById('t-date').value = '';
+    document.getElementById('t-time').value = '';
+    document.getElementById('modal-title').innerText = "ADD NEW TASK";
+    document.getElementById('btn-submit').innerText = "ADD";
+    
+    document.getElementById('add-modal').style.display = 'flex';
+    initPickers();
+    // Reset pickers visually
+    datePicker.clear();
+    timePicker.clear();
+  }
+
+  function editTask(btn) {
+    // Get data from row
+    const li = btn.closest('li');
+    const id = li.getAttribute('data-id');
+    const title = li.getAttribute('data-title');
+    const desc = li.getAttribute('data-desc');
+    const prio = li.getAttribute('data-prio');
+    const date = li.getAttribute('data-date');
+    const time = li.getAttribute('data-time');
+
+    // Populate Modal
+    document.getElementById('t-id').value = id;
+    document.getElementById('t-title').value = title;
+    document.getElementById('t-desc').value = desc;
+    document.getElementById('t-priority').value = prio;
+    document.getElementById('t-date').value = date;
+    document.getElementById('t-time').value = time;
+
+    document.getElementById('modal-title').innerText = "EDIT TASK";
+    document.getElementById('btn-submit').innerText = "UPDATE";
+
+    document.getElementById('add-modal').style.display = 'flex';
+    initPickers();
+    datePicker.setDate(date);
+    timePicker.setDate(time, true);
+    
+    // Stop bubbling to avoid clicking the row if we add click listeners there later
+    event.stopPropagation(); 
+  }
+
+  function closeModal() {
+    document.getElementById('add-modal').style.display = 'none';
+  }
+
+  async function submitTask() {
+    const id = document.getElementById('t-id').value;
+    const title = document.getElementById('t-title').value;
+    const description = document.getElementById('t-desc').value;
+    const priority = document.getElementById('t-priority').value;
+    const date = document.getElementById('t-date').value;
+    const time = document.getElementById('t-time').value;
+
+    // MANDATORY CHECK
+    if(!title || !description || !date || !time) { 
+      alert("ALL FIELDS ARE MANDATORY (Title, Description, Date, Time)"); 
+      return; 
+    }
+
+    if (id) {
+        // EDIT MODE
+        await fetch('/edit_task/' + id, {
+            method: 'PUT', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ title, description, priority, date, time })
+        });
+    } else {
+        // ADD MODE
+        await fetch('/add_task', {
+            method: 'POST', headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ title, description, priority, date, time })
+        });
+    }
+    window.location.reload();
+  }
+
+  async function finishTask(id) {
+    if(!confirm("Mark this task as completed?")) return;
+    await fetch(`/finish_task/${id}`, { method: 'DELETE' });
+    window.location.reload();
+  }
+
+  async function deleteTask(id) {
+    if(!confirm("Delete this task permanently?")) return;
+    await fetch(`/delete_task/${id}`, { method: 'DELETE' });
+    window.location.reload();
+  }
+</script>
 {% endblock %}

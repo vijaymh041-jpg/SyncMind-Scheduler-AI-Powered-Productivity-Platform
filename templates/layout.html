@@ -18,6 +18,9 @@
         <a class="side-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
             <span class="nav-icon">📊</span> DASHBOARD
         </a>
+        <a class="side-link {% if request.endpoint == 'info_page' %}active{% endif %}" href="{{ url_for('info_page') }}">
+            <span class="nav-icon">ℹ️</span> INFO
+        </a>
         <a class="side-link {% if request.endpoint == 'tasks' %}active{% endif %}" href="{{ url_for('tasks') }}">
             <span class="nav-icon">📝</span> TASKS
         </a>
@@ -28,7 +31,7 @@
             <span class="nav-icon">📅</span> PLANS
         </a>
         
-        <hr style="border: 0; border-top: 3px solid #eee; margin: 15px 0;">
+        <hr style="border: 0; border-top: 2px solid #eee; margin: 15px 0;">
         
         <a class="side-link" href="{{ url_for('logout') }}" style="color: #d32f2f;">
             <span class="nav-icon">🚪</span> LOGOUT
@@ -37,7 +40,7 @@
     </aside>
 
     <div class="main-area">
-      <header class="top-header">
+      <header class="top-header red-task-bar">
         <h1 class="app-title">ROUTINE HUB</h1>
         <div class="header-right">
           <label class="switch">
