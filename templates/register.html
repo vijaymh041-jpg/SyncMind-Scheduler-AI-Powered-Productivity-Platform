@@ -3,40 +3,111 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register - Routine Hub</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>REGISTER - ROUTINE HUB</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='custom_overrides.css') }}">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <style>
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; padding: 20px; }
+        .login-card { width: 100%; max-width: 450px; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 2px solid #ddd; font-weight: 900; }
+        .btn-main { width: 100%; padding: 15px; background: #d32f2f; color: white; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; margin-top: 15px; }
+        .btn-sec { width: 100%; padding: 10px; background: #555; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 5px; }
+    </style>
 </head>
-<body class="welcome-page">
-    <div class="welcome-container">
-        <h1 class="welcome-header">WELCOME TO ROUTINE HUB</h1>
-        <div class="login-box">
-            <h2 class="login-header">REGISTER</h2>
-            {% with messages = get_flashed_messages() %}
-                {% if messages %}
-                    <ul class="flashes">
-                        {% for message in messages %}
-                            <li>{{ message }}</li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            {% endwith %}
-            <form method="POST" action="{{ url_for('register') }}">
-                <div class="input-group">
-                    <label for="username">Username:</label>
-                    <input type="text" id="username" name="username" required>
-                </div>
-                <div class="input-group">
-                    <label for="email">Email:</label>
-                    <input type="email" id="email" name="email" required>
-                </div>
-                <div class="input-group">
-                    <label for="password">Password:</label>
-                    <input type="password" id="password" name="password" required>
-                </div>
-                <button type="submit" class="auth-button">Register</button>
-            </form>
-            <p class="signup-link">Already have an account? <a href="{{ url_for('login') }}">Login here</a>.</p>
+<body class="light-mode">
+    <div class="login-card stat-col">
+        <h2 style="color:#d32f2f; margin-bottom: 20px;">REGISTER</h2>
+        
+        <input type="text" id="name" placeholder="FULL NAME (MANDATORY)">
+        <input type="text" id="dob" placeholder="DATE OF BIRTH (MANDATORY)">
+        <input type="text" id="qual" placeholder="QUALIFICATION (MANDATORY)">
+        
+        <input type="email" id="email" placeholder="EMAIL (MANDATORY)">
+        <button class="btn-sec" onclick="sendOTP()">SEND OTP</button>
+        
+        <div id="otp-section" style="display:none; margin-top: 10px;">
+            <input type="text" id="otp" placeholder="ENTER OTP FROM EMAIL">
+        </div>
+
+        <input type="password" id="password" placeholder="PASSWORD (Min 8 chars, 1 Upper, 1 Special)">
+        <input type="password" id="confirm_password" placeholder="CONFIRM PASSWORD">
+        
+        <button class="btn-main" onclick="register()">REGISTER</button>
+        
+        <p style="margin-top: 15px;"><a href="{{ url_for('login_page') }}" style="color:#d32f2f;">ALREADY HAVE ACCOUNT?</a></p>
+
+        <div style="margin-top: 20px;">
+            <label class="switch">
+                <input type="checkbox" id="theme-switch">
+                <span class="slider"></span>
+            </label>
         </div>
     </div>
+
+    <script>
+        // Theme Logic
+        const toggle = document.getElementById('theme-switch');
+        const body = document.body;
+        if(localStorage.getItem('theme') === 'dark'){
+            body.classList.remove('light-mode'); if(toggle) toggle.checked = false;
+        } else {
+             body.classList.add('light-mode'); if(toggle) toggle.checked = true;
+        }
+        toggle.addEventListener('change', function() {
+            if(this.checked) { body.classList.add('light-mode'); localStorage.setItem('theme', 'light'); } 
+            else { body.classList.remove('light-mode'); localStorage.setItem('theme', 'dark'); }
+        });
+
+        flatpickr("#dob", { dateFormat: "Y-m-d" });
+
+        async function sendOTP() {
+            const email = document.getElementById('email').value;
+            if(!email) return alert("Enter Email First");
+            
+            const res = await fetch('/send_otp', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ email })
+            });
+            if(res.ok) {
+                document.getElementById('otp-section').style.display = 'block';
+                alert("OTP Sent to Email!");
+            } else {
+                const d = await res.json();
+                alert(d.msg);
+            }
+        }
+
+        async function register() {
+            const name = document.getElementById('name').value;
+            const dob = document.getElementById('dob').value;
+            const qual = document.getElementById('qual').value;
+            const email = document.getElementById('email').value;
+            const otp = document.getElementById('otp').value;
+            const pw = document.getElementById('password').value;
+            const cpw = document.getElementById('confirm_password').value;
+
+            // MANDATORY CHECKS
+            if(!name || !dob || !qual || !email || !otp || !pw) return alert("All fields are mandatory");
+            if(pw !== cpw) return alert("Passwords do not match");
+
+            // 8-4 RULE REGEX (Min 8, 1 Upper, 1 Lower, 1 Number, 1 Special)
+            const pwRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+            if(!pwRegex.test(pw)) return alert("Password must be 8+ chars, with Upper, Lower, Number & Special char.");
+
+            const res = await fetch('/verify_register', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ name, dob, qualification: qual, email, otp, password: pw })
+            });
+
+            const data = await res.json();
+            if(res.ok) {
+                alert("Registration Successful! Please Login.");
+                window.location.href = "/login";
+            } else {
+                alert(data.msg);
+            }
+        }
+    </script>
 </body>
 </html>

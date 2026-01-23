@@ -4,11 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{% block title %}ROUTINE HUB{% endblock %}</title>
+  
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='custom_overrides.css') }}">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  
   <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script src="{{ url_for('static', filename='script.js') }}"></script>
+  
   {% block head %}{% endblock %}
 </head>
 <body>
@@ -66,11 +69,17 @@
     const toggle = document.getElementById('theme-switch');
     const body = document.body;
     
+    // Check Local Storage on page load to set correct theme
     if(localStorage.getItem('theme') === 'light'){
       body.classList.add('light-mode');
       if(toggle) toggle.checked = true;
+    } else {
+      // Default to Dark Mode (matches your CSS logic)
+      body.classList.remove('light-mode');
+      if(toggle) toggle.checked = false;
     }
 
+    // Toggle Listener
     if(toggle){
       toggle.addEventListener('change', function() {
         if(this.checked) {
@@ -83,6 +92,7 @@
       });
     }
   </script>
+  
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

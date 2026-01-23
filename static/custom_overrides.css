@@ -17,41 +17,22 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
 .red-task-bar .app-title { color: white; margin: 0; font-size: 1.6rem; }
 
 /* =========================================
-   3. NEW ADD ACTION BAR (THE RED BAR)
+   3. CLICKABLE RED ADD BUTTON
    ========================================= */
 .add-action-bar {
     background-color: var(--accent);
     color: white;
     width: 100%;
-    padding: 15px; /* Same padding as header */
+    padding: 15px;
     border-radius: 8px;
     margin-bottom: 25px;
     box-shadow: 0 3px 8px rgba(0,0,0,0.2);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 30px; /* Space between links */
+    display: flex; justify-content: center; align-items: center;
+    cursor: pointer; /* Makes it look clickable */
+    transition: transform 0.1s;
 }
-
-.add-action-bar .action-link {
-    color: white;
-    text-decoration: none;
-    font-size: 1.1rem;
-    font-weight: 900;
-    cursor: pointer;
-    border-bottom: 2px solid transparent; /* Invisible border for hover effect */
-    transition: 0.2s;
-}
-
-.add-action-bar .action-link:hover {
-    border-bottom: 2px solid white; /* Underline on hover */
-    opacity: 1;
-}
-
-.add-action-bar .divider {
-    color: rgba(255, 255, 255, 0.5);
-    font-size: 1.2rem;
-}
+.add-action-bar:active { transform: scale(0.99); }
+.add-action-bar .action-text { font-size: 1.3rem; font-weight: 900; }
 
 /* =========================================
    4. LAYOUT BLOCKS & STAT CARDS
@@ -83,18 +64,101 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
 .picker-card { flex: 1; background: #fff; border-radius: 8px; padding: 12px; border: 2px solid #e0e0e0; display: flex; flex-direction: column; align-items: center; }
 .picker-card h4 { font-size: 1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; width: 100%; text-align: center; color: var(--accent); }
 
-/* Calendar */
+/* Calendar & Time */
 .flatpickr-calendar { width: 100% !important; max-width: 320px !important; margin: 0 auto !important; padding: 8px !important; box-shadow: none !important; border: none !important; }
 .flatpickr-days { width: 100% !important; }
 .dayContainer { width: 100% !important; min-width: 100% !important; padding: 0 !important; justify-content: flex-start !important; }
 .flatpickr-day { flex-basis: 14.28% !important; max-width: 14.28% !important; height: 35px !important; line-height: 35px !important; font-size: 0.9rem !important; margin: 2px 0 !important; border-radius: 5px !important; }
 .flatpickr-day.selected { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
-
-/* Time Picker Inputs */
 .flatpickr-time { margin-top: 8px !important; }
 .flatpickr-time input { font-size: 1.8rem !important; height: 50px !important; width: 70px !important; background: #f0f0f0 !important; border-radius: 6px !important; }
 .flatpickr-am-pm { font-size: 1rem !important; height: 50px !important; width: 45px !important; background: #f0f0f0 !important; border-radius: 6px !important; margin-left: 6px; }
 
-/* Dark Mode */
-body:not(.light-mode) .stat-card-centered, body:not(.light-mode) .stats-col, body:not(.light-mode) .side-link, body:not(.light-mode) .card, body:not(.light-mode) .picker-card { background-color: #1a1a1a; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
-body:not(.light-mode) .flatpickr-time input, body:not(.light-mode) .flatpickr-am-pm { background-color: #333 !important; color: #fff !important; }
+/* =========================================
+   6. DARK MODE (REQUESTED COLORS)
+   ========================================= */
+/* Black Background */
+body:not(.light-mode) { background-color: #000000 !important; }
+
+/* Grey Blocks */
+body:not(.light-mode) .stat-card-centered, 
+body:not(.light-mode) .stats-col, 
+body:not(.light-mode) .side-link, 
+body:not(.light-mode) .card, 
+body:not(.light-mode) .picker-card,
+body:not(.light-mode) .login-card { 
+    background-color: #333333; 
+    color: #ffffff; 
+    box-shadow: 0 4px 10px rgba(255,255,255,0.1); 
+    border-left-color: #555; /* Default border color */
+}
+
+/* White Text */
+body:not(.light-mode) h1,
+body:not(.light-mode) h2,
+body:not(.light-mode) h3,
+body:not(.light-mode) h4,
+body:not(.light-mode) h5,
+body:not(.light-mode) h6,
+body:not(.light-mode) li,
+body:not(.light-mode) span:not(.stat-number),
+body:not(.light-mode) div,
+body:not(.light-mode) label,
+body:not(.light-mode) input,
+body:not(.light-mode) .flatpickr-day {
+    color: #ffffff !important;
+}
+
+/* Red Numbers */
+body:not(.light-mode) .stat-number { color: #d32f2f !important; }
+
+/* Inputs in Dark Mode */
+body:not(.light-mode) input, 
+body:not(.light-mode) textarea,
+body:not(.light-mode) select {
+    background-color: #444; 
+    border-color: #555; 
+    color: white;
+}
+body:not(.light-mode) .flatpickr-time input, 
+body:not(.light-mode) .flatpickr-am-pm { 
+    background-color: #444 !important; 
+    color: #fff !important; 
+}
+/* =========================================
+   7. FLATPICKR DARK MODE FIX
+   ========================================= */
+body:not(.light-mode) .flatpickr-calendar,
+body:not(.light-mode) .flatpickr-months,
+body:not(.light-mode) .flatpickr-weekdays,
+body:not(.light-mode) .flatpickr-weekday {
+    background: #333 !important;
+    box-shadow: 0 4px 15px rgba(255,255,255,0.1) !important;
+}
+
+body:not(.light-mode) .flatpickr-day {
+    color: #fff !important;
+}
+
+body:not(.light-mode) .flatpickr-day:hover,
+body:not(.light-mode) .flatpickr-day:focus {
+    background: #555 !important;
+    border-color: #555 !important;
+}
+
+body:not(.light-mode) .flatpickr-day.selected {
+    background: #d32f2f !important;
+    border-color: #d32f2f !important;
+    color: #fff !important;
+}
+
+body:not(.light-mode) .flatpickr-current-month .flatpickr-monthDropdown-months,
+body:not(.light-mode) .flatpickr-current-month input.cur-year {
+    color: #fff !important;
+    background: #333 !important;
+}
+
+body:not(.light-mode) .flatpickr-time {
+    background: #333 !important;
+    border-top: 1px solid #555 !important;
+}

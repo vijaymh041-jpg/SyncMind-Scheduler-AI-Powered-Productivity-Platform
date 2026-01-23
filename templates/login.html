@@ -3,37 +3,77 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Routine Hub</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <title>LOGIN - ROUTINE HUB</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='custom_overrides.css') }}">
+    <style>
+        body { display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; }
+        .login-card { width: 100%; max-width: 400px; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 2px solid #ddd; font-weight: 900; }
+        .btn-main { width: 100%; padding: 15px; background: #d32f2f; color: white; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; margin-top: 10px; }
+        .links { margin-top: 20px; font-size: 0.9rem; }
+        .links a { color: #d32f2f; text-decoration: none; font-weight: 900; }
+    </style>
 </head>
-<body class="welcome-page">
-    <div class="welcome-container">
-        <h1 class="welcome-header">WELCOME TO ROUTINE HUB</h1>
-        <div class="login-box">
-            <h2 class="login-header">LOGIN</h2>
-            {% with messages = get_flashed_messages() %}
-                {% if messages %}
-                    <ul class="flashes">
-                        {% for message in messages %}
-                            <li>{{ message }}</li>
-                        {% endfor %}
-                    </ul>
-                {% endif %}
-            {% endwith %}
-            <form method="POST" action="{{ url_for('login') }}">
-                <div class="input-group">
-                    <label for="email">Email:</label>
-                    <input type="email" id="email" name="email" required>
-                </div>
-                <div class="input-group">
-                    <label for="password">Password:</label>
-                    <input type="password" id="password" name="password" required>
-                </div>
-                <button type="submit" class="auth-button">Login</button>
-            </form>
-            <p class="signup-link">Don't have an account? <a href="{{ url_for('register') }}">Register here</a>.</p>
-            <p><a href="{{ url_for('forgot_password') }}" class="forgot-password-link">Forgot Password?</a></p>
+<body class="light-mode"> <div class="login-card stat-col">
+        <h1 style="color:#d32f2f; margin-bottom: 20px;">ROUTINE HUB</h1>
+        
+        <input type="email" id="email" placeholder="EMAIL">
+        <input type="password" id="password" placeholder="PASSWORD">
+        
+        <button class="btn-main" onclick="login()">LOGIN</button>
+        
+        <div class="links">
+            <a href="{{ url_for('register_page') }}">CREATE ACCOUNT</a> | 
+            <a href="{{ url_for('guest_login') }}">CONTINUE AS GUEST</a>
+        </div>
+        
+        <div style="margin-top: 30px;">
+            <label class="switch">
+                <input type="checkbox" id="theme-switch">
+                <span class="slider"></span>
+            </label>
+            <span style="font-size: 0.8rem; margin-left: 10px;">DARK MODE</span>
         </div>
     </div>
+
+    <script>
+        // Theme Logic
+        const toggle = document.getElementById('theme-switch');
+        const body = document.body;
+        if(localStorage.getItem('theme') === 'dark'){
+            body.classList.remove('light-mode');
+            if(toggle) toggle.checked = false; 
+        } else {
+             body.classList.add('light-mode');
+             if(toggle) toggle.checked = true;
+        }
+        
+        toggle.addEventListener('change', function() {
+            if(this.checked) {
+                body.classList.add('light-mode');
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.remove('light-mode');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        async function login() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            const res = await fetch('/login', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ email, password })
+            });
+            
+            const data = await res.json();
+            if(res.ok) {
+                window.location.href = data.redirect;
+            } else {
+                alert(data.msg);
+            }
+        }
+    </script>
 </body>
 </html>
