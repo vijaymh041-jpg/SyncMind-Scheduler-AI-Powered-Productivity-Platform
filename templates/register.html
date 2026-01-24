@@ -24,7 +24,7 @@
         <input type="text" id="qual" placeholder="QUALIFICATION (MANDATORY)">
         
         <input type="email" id="email" placeholder="EMAIL (MANDATORY)">
-        <button class="btn-sec" onclick="sendOTP()">SEND OTP</button>
+        <button id="otp-btn" class="btn-sec" onclick="sendOTP()">SEND OTP</button>
         
         <div id="otp-section" style="display:none; margin-top: 10px;">
             <input type="text" id="otp" placeholder="ENTER OTP FROM EMAIL">
@@ -54,30 +54,54 @@
         } else {
              body.classList.add('light-mode'); if(toggle) toggle.checked = true;
         }
-        toggle.addEventListener('change', function() {
-            if(this.checked) { body.classList.add('light-mode'); localStorage.setItem('theme', 'light'); } 
-            else { body.classList.remove('light-mode'); localStorage.setItem('theme', 'dark'); }
-        });
+        if(toggle) {
+            toggle.addEventListener('change', function() {
+                if(this.checked) { body.classList.add('light-mode'); localStorage.setItem('theme', 'light'); } 
+                else { body.classList.remove('light-mode'); localStorage.setItem('theme', 'dark'); }
+            });
+        }
 
         flatpickr("#dob", { dateFormat: "Y-m-d" });
 
+        // --- UPDATED SEND OTP LOGIC ---
         async function sendOTP() {
             const email = document.getElementById('email').value;
+            const btn = document.getElementById('otp-btn');
+
             if(!email) return alert("Enter Email First");
             
-            const res = await fetch('/send_otp', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ email })
-            });
-            if(res.ok) {
-                document.getElementById('otp-section').style.display = 'block';
-                alert("OTP Sent to Email!");
-            } else {
-                const d = await res.json();
-                alert(d.msg);
+            // Visual Feedback
+            const originalText = btn.innerText;
+            btn.innerText = "SENDING...";
+            btn.disabled = true;
+            
+            try {
+                const res = await fetch('/send_otp', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email })
+                });
+                
+                const data = await res.json();
+
+                if(res.ok) {
+                    document.getElementById('otp-section').style.display = 'block';
+                    alert("OTP Sent to Email!");
+                    btn.innerText = "RESEND OTP";
+                    btn.disabled = false;
+                } else {
+                    alert("ERROR: " + data.msg);
+                    btn.innerText = originalText;
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                alert("Network Error: Check console logs.");
+                btn.innerText = originalText;
+                btn.disabled = false;
             }
         }
 
+        // --- UPDATED REGISTER LOGIC ---
         async function register() {
             const name = document.getElementById('name').value;
             const dob = document.getElementById('dob').value;
@@ -95,17 +119,21 @@
             const pwRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
             if(!pwRegex.test(pw)) return alert("Password must be 8+ chars, with Upper, Lower, Number & Special char.");
 
-            const res = await fetch('/verify_register', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ name, dob, qualification: qual, email, otp, password: pw })
-            });
+            try {
+                const res = await fetch('/verify_register', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ name, dob, qualification: qual, email, otp, password: pw })
+                });
 
-            const data = await res.json();
-            if(res.ok) {
-                alert("Registration Successful! Please Login.");
-                window.location.href = "/login";
-            } else {
-                alert(data.msg);
+                const data = await res.json();
+                if(res.ok) {
+                    alert("Registration Successful! Please Login.");
+                    window.location.href = "/login";
+                } else {
+                    alert(data.msg);
+                }
+            } catch (err) {
+                alert("Error connecting to server: " + err);
             }
         }
     </script>
