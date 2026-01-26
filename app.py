@@ -2,6 +2,7 @@ import os
 import random
 import smtplib
 import json
+import requests  # ALTERNATIVE: Standard HTTP Request Library
 from email.mime.text import MIMEText
 from functools import wraps
 from dotenv import load_dotenv
@@ -11,8 +12,6 @@ from bson.objectid import ObjectId
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 import certifi
-# --- FIX: Using the NEW Google GenAI Library (Matches your working test_email.py) ---
-from google import genai 
 
 # Load environment variables
 load_dotenv()
@@ -25,10 +24,13 @@ app.secret_key = os.urandom(24)
 # ==============================================================================
 user_uri = os.getenv("MONGO_URI")
 
-# --- AI CONFIGURATION (FIXED: New Key + New Library) ---
-GEMINI_API_KEY = "AIzaSyDojXiMLXrZaMs9H0rJ7O_nHnHt65Nzcx4" 
-ai_client = genai.Client(api_key=GEMINI_API_KEY)
-AI_MODEL_NAME = "gemini-1.5-flash" 
+# --- AI CONFIGURATION (SECURE: Loads from .env) ---
+# Ensure your .env file has: GOOGLE_API_KEY=AIza...
+GEMINI_API_KEY = os.getenv("GOOGLE_API_KEY")
+
+# Direct REST API URL (Bypasses library version issues)
+# We use the standard 1.5 Flash model.
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
 
 # Email Config
 mail_server = os.getenv("MAIL_SERVER", "smtp-relay.brevo.com") 
@@ -53,6 +55,8 @@ try:
 except Exception as e:
     print(f"Init Error: {e}")
 
+# --- HELPER FUNCTIONS ---
+
 def get_start_of_day():
     return datetime.combine(datetime.today(), datetime.min.time())
 
@@ -60,22 +64,68 @@ def get_today_str():
     return datetime.now().strftime('%Y-%m-%d')
 
 # ==============================================================================
-# AI HELPER FUNCTIONS
+# AI HELPER FUNCTIONS (DIRECT REST API - NO GOOGLE LIBRARY)
 # ==============================================================================
 def ask_gemini_json(prompt):
-    if not ai_client: return None
-    try:
-        # FIX: Correct syntax for the new google.genai library
-        response = ai_client.models.generate_content(
-            model=AI_MODEL_NAME,
-            contents=prompt + " Respond strictly in JSON format."
-        )
-        # Clean response to ensure it's valid JSON
-        text = response.text.replace("```json", "").replace("```", "").strip()
-        return json.loads(text)
-    except Exception as e:
-        print(f"AI JSON Error: {e}")
+    """Sends a prompt to Gemini via REST API and expects a JSON response."""
+    if not GEMINI_API_KEY:
+        print("AI Error: GOOGLE_API_KEY not found in .env")
         return None
+
+    headers = {'Content-Type': 'application/json'}
+    params = {'key': GEMINI_API_KEY}
+    
+    # Payload structure for Gemini REST API
+    payload = {
+        "contents": [{
+            "parts": [{"text": prompt + " Respond strictly in JSON format. Do not use Markdown blocks."}]
+        }]
+    }
+    
+    try:
+        response = requests.post(GEMINI_API_URL, headers=headers, params=params, json=payload)
+        
+        if response.status_code != 200:
+            print(f"AI API Error ({response.status_code}): {response.text}")
+            return None
+            
+        result = response.json()
+        
+        # Extract text safely
+        try:
+            text = result['candidates'][0]['content']['parts'][0]['text']
+            # Clean up potential markdown formatting (```json ... ```)
+            text = text.replace("```json", "").replace("```", "").strip()
+            return json.loads(text)
+        except (KeyError, IndexError, json.JSONDecodeError) as parse_err:
+            print(f"AI Parse Error: {parse_err} | Raw: {result}")
+            return None
+            
+    except Exception as e:
+        print(f"AI Connection Error: {e}")
+        return None
+
+def ask_gemini_text(prompt):
+    """Helper for chat that returns plain text instead of JSON."""
+    if not GEMINI_API_KEY:
+        return "AI Error: Configuration missing."
+
+    headers = {'Content-Type': 'application/json'}
+    params = {'key': GEMINI_API_KEY}
+    payload = { "contents": [{ "parts": [{"text": prompt}] }] }
+    
+    try:
+        response = requests.post(GEMINI_API_URL, headers=headers, params=params, json=payload)
+        if response.status_code == 200:
+            result = response.json()
+            try:
+                return result['candidates'][0]['content']['parts'][0]['text']
+            except (KeyError, IndexError):
+                return "AI Response Error: Unexpected format."
+        else:
+            return f"AI Error ({response.status_code}): {response.text}"
+    except Exception as e:
+        return f"AI Connection Error: {str(e)}"
 
 # ==============================================================================
 # AUTH & ROUTES
@@ -179,17 +229,10 @@ def ai_chat():
     
     Answer the user briefly based on their schedule.
     """
-    if ai_client:
-        try:
-            # FIX: Correct syntax for new library
-            response = ai_client.models.generate_content(
-                model=AI_MODEL_NAME, 
-                contents=prompt
-            )
-            return jsonify({'reply': response.text})
-        except Exception as e:
-            return jsonify({'reply': f"AI Error: {str(e)}"})
-    return jsonify({'reply': "AI unavailable."})
+    
+    # Use the text-based helper for Chat
+    reply = ask_gemini_text(prompt)
+    return jsonify({'reply': reply})
 
 # --- STANDARD ROUTES ---
 
@@ -270,16 +313,10 @@ def dashboard():
 def tasks():
     user = session['user_email']
     today = get_today_str()
-    # PENDING ITEMS
     pending = list(mongo.db.TASKS.find({'user': user, 'deadline_date': {'$gte': today}}))
-    # COMPLETED ITEMS
     completed = list(mongo.db.COMPLETED_TASKS.find({'user': user, 'deadline_date': {'$gte': today}}))
-    
-    # Sort Separately
     pending.sort(key=lambda x: x.get('deadline_time', '00:00'))
     completed.sort(key=lambda x: x.get('deadline_time', '00:00'))
-    
-    # Combine (Pending first, Completed last)
     return render_template('tasks.html', tasks=pending + completed, todays_count=len(pending)+len(completed), completed_count=len(completed), pending_count=len(pending))
 
 @app.route('/add_task', methods=['POST'])
@@ -319,16 +356,11 @@ def routines():
     user = session['user_email']
     today = get_today_str()
     routines = list(mongo.db.ROUTINES.find({'user': user}))
-    
-    # Midnight Reset Logic
     for r in routines:
         if r.get('status') == 'finished' and r.get('last_completed_date') != today:
             mongo.db.ROUTINES.update_one({'_id': r['_id']}, {'$set': {'status': 'pending'}})
             r['status'] = 'pending'
-            
-    # SORTING: Status (Pending=0, Finished=1) THEN Time
     routines.sort(key=lambda x: (x.get('status') == 'finished', x.get('start_time', '00:00')))
-    
     pending = sum(1 for r in routines if r.get('status') != 'finished')
     return render_template('routines.html', routines=routines, todays_count=len(routines), completed_count=len(routines)-pending, pending_count=pending)
 
@@ -362,15 +394,10 @@ def delete_routine(id):
 @login_required
 def plan():
     user = session['user_email']
-    # PENDING
     pending = list(mongo.db.PLANS.find({'user': user, 'status': 'pending'}))
-    # COMPLETED
     done = list(mongo.db.Plan_completed.find({'user': user}))
-    
     pending.sort(key=lambda x: x.get('date', ''))
     done.sort(key=lambda x: x.get('date', ''))
-    
-    # Combine (Pending first)
     return render_template('plan.html', plans=pending+done, todays_count=len(pending)+len(done), completed_count=len(done), pending_count=len(pending))
 
 @app.route('/add_plan', methods=['POST'])
