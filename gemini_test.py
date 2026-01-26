@@ -25,7 +25,7 @@ app.secret_key = os.urandom(24)
 user_uri = os.getenv("MONGO_URI")
 
 # --- AI CONFIGURATION (FIXED: Standard Library + Flash Model) ---
-GEMINI_API_KEY = "AIzaSyBCHaETna-Oqpvgh00gIidfn0WvdjIe2GU"
+GEMINI_API_KEY = "AIzaSyBOuWh0p5FNCoIrxR1SgFjzpasPLICTsRk"
 genai.configure(api_key=GEMINI_API_KEY)
 AI_MODEL_NAME = 'gemini-2.5-flash' # The universal stable model
 
