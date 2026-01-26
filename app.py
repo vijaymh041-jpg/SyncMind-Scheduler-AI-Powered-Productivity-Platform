@@ -18,7 +18,7 @@ load_dotenv()
 
 app = Flask(__name__)
 # Static key ensures you don't get logged out when the server restarts
-app.secret_key = 'dev_testing_key_123'
+app.secret_key = os.urandom(24)
 
 # ==============================================================================
 # 1. CONFIGURATION
@@ -95,12 +95,6 @@ def ask_gemini_text(prompt):
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
-        # Auto-login for testing (Bypasses login page)
-        if 'user_email' not in session:
-            # UPDATED TO YOUR REAL EMAIL SO DATA LOADS
-            session['user_email'] = 'vijaymh041@gmail.com' 
-            session['user_name'] = 'Vijay'
-        
         if 'user_email' not in session:
             return redirect(url_for('login_page'))
         return f(*args, **kwargs)

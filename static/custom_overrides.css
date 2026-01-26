@@ -1,27 +1,60 @@
 /* =========================================
-   1. GLOBAL TYPOGRAPHY
+   1. GLOBAL TYPOGRAPHY & VARIABLES
    ========================================= */
-:root { --accent: #d32f2f; }
+:root { 
+    --accent: #d32f2f; 
+    --bg-cream: #fdfbf7;
+    --bg-white: #ffffff;
+    --text-black: #000000;
+    --text-grey: #333333;
+    
+    /* Dark Mode Vars */
+    --bg-dark-black: #000000;
+    --bg-dark-grey: #1a1a1a;
+    --text-light-cream: #fdfbf7;
+    --text-white: #ffffff;
+    
+    /* AI Feature Colors */
+    --ai-bg: #3AAFA9;
+}
+
 * { box-sizing: border-box !important; text-transform: uppercase !important; font-weight: 900 !important; letter-spacing: 0.5px; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
-body { font-size: 12px; line-height: 1.4; background-color: #f4f6f8; margin: 0; }
-h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
+
+/* --- 1. LIGHT MODE DEFAULTS --- */
+body { 
+    font-size: 12px; 
+    line-height: 1.4; 
+    background-color: var(--bg-cream); 
+    color: var(--text-grey); 
+    margin: 0; 
+}
+
+h1, h2, h3, h4, h5, h6 { 
+    color: var(--text-black) !important;
+    font-weight: 900 !important; 
+    letter-spacing: 0.5px; 
+}
+
+/* Force Login/Register Titles to be RED (Includes the new h1) */
+.login-card h1, .login-card h2 { color: var(--accent) !important; }
 
 /* =========================================
    2. RED TASK BAR HEADER
    ========================================= */
 .red-task-bar {
-    background-color: var(--accent); color: white;
+    background-color: var(--accent); 
+    color: var(--text-white);
     padding: 15px 25px; display: flex; justify-content: space-between; align-items: center;
     border-radius: 8px; margin-bottom: 20px; box-shadow: 0 3px 10px rgba(211, 47, 47, 0.3);
 }
-.red-task-bar .app-title { color: white; margin: 0; font-size: 1.6rem; }
+.red-task-bar .app-title { color: var(--text-white); margin: 0; font-size: 1.6rem; }
 
 /* =========================================
    3. CLICKABLE RED ADD BUTTON
    ========================================= */
 .add-action-bar {
     background-color: var(--accent);
-    color: white;
+    color: var(--text-white);
     width: 100%;
     padding: 15px;
     border-radius: 8px;
@@ -39,41 +72,53 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
    ========================================= */
 .top-cards { display: flex; flex-direction: row; gap: 12px; width: 100%; margin-bottom: 20px; }
 
+/* Light Mode Cards */
 .stat-card-centered {
     flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
-    min-height: 120px; background: #fff; border-radius: 8px; padding: 12px;
+    min-height: 120px; 
+    background: var(--bg-white); 
+    border-radius: 8px; padding: 12px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.1);
     border: 3px solid var(--accent) !important;
 }
-.stat-label { font-size: 0.9rem; color: #444; margin-bottom: 8px; }
+.stat-label { font-size: 0.9rem; color: var(--text-grey); margin-bottom: 8px; }
 .stat-number { font-size: 2.5rem; color: var(--accent); line-height: 1; }
 
 .stats-col { 
-    width: 100%; background: #fff; border-radius: 8px; padding: 20px; 
+    width: 100%; 
+    background: var(--bg-white); 
+    border-radius: 8px; padding: 20px; 
     box-shadow: 0 2px 6px rgba(0,0,0,0.1); 
     border: 3px solid var(--accent) !important;
 }
-.stats-col h4 { font-size: 1.1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; padding-bottom: 6px; }
-.stats-col li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; }
+.stats-col h4 { font-size: 1.1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; padding-bottom: 6px; color: var(--text-black); }
+.stats-col li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; color: var(--text-grey); }
 
 /* =========================================
    5. SIDEBAR & PICKERS
    ========================================= */
 .side-nav { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
-.side-link { display: flex; align-items: center; padding: 12px 18px; background-color: #fff; color: #333; text-decoration: none; font-size: 0.95rem; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s; }
+.side-link { 
+    display: flex; align-items: center; padding: 12px 18px; 
+    background-color: var(--bg-white); 
+    color: var(--text-grey); 
+    text-decoration: none; font-size: 0.95rem; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s; 
+}
 .side-link:hover, .side-link.active { background-color: #f5f5f5; color: var(--accent); border-left: 5px solid var(--accent); }
 .nav-icon { font-size: 1.1rem; margin-right: 10px; }
 
 .picker-row { display: flex; gap: 12px; width: 100%; margin-bottom: 15px; }
 .picker-card { 
-    flex: 1; background: #fff; border-radius: 8px; padding: 12px; 
+    flex: 1; 
+    background: var(--bg-white); 
+    border-radius: 8px; padding: 12px; 
     display: flex; flex-direction: column; align-items: center; 
     border: 3px solid var(--accent) !important;
 }
 .picker-card h4 { font-size: 1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; width: 100%; text-align: center; color: var(--accent); }
 
 /* =========================================
-   6. MODAL & INPUTS (THEME FIXES)
+   6. MODAL & INPUTS
    ========================================= */
 .modal-content {
     max-height: 85vh !important;
@@ -82,57 +127,91 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
     position: relative !important;
     padding: 30px !important;
     border: 3px solid var(--accent) !important;
-    background-color: #fff !important; /* Force White in Light Mode */
-    color: #333 !important;
+    background-color: var(--bg-white) !important; 
+    color: var(--text-black) !important;
 }
 
-/* Light Mode Inputs (Fixes Dark Grey Input on White Modal) */
+/* Light Mode Inputs - Force text to be visible (Black) */
 input, select, textarea {
-    background-color: #fff !important;
-    color: #000 !important;
+    background-color: var(--bg-white) !important;
+    color: var(--text-black) !important; 
     border: 2px solid #ddd !important;
     padding: 10px;
     border-radius: 5px;
 }
 
-.modal-content h3#modal-title { font-size: 1.4rem !important; margin-bottom: 15px !important; } 
+.modal-content h3#modal-title { font-size: 1.4rem !important; margin-bottom: 15px !important; color: var(--accent) !important; } 
 
 /* =========================================
-   7. ITEM ROWS (SPACING & BORDERS)
+   7. ITEM ROWS
    ========================================= */
 .item-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 15px; /* Added padding to separate text from border */
+    padding: 15px 15px;
     border-bottom: 1px solid #ddd;
     margin-bottom: 8px;
-    background-color: #fff;
+    background-color: var(--bg-white);
     border-radius: 4px;
-    color: #333;
+    color: var(--text-black);
 }
 
-.item-row > div:first-child { padding-left: 12px; } /* Extra spacing for text */
+.item-row > div:first-child { padding-left: 12px; }
 
 .border-high { border-left: 6px solid #d32f2f !important; }
 .border-medium { border-left: 6px solid #ffa726 !important; }
 .border-low { border-left: 6px solid #66bb6a !important; }
 
 /* =========================================
-   8. CHAT & INSIGHTS
+   8. AI FEATURES (THICK RED BORDER)
    ========================================= */
-.chat-container { width: 100%; max-width: 700px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 60vh; }
-.chat-history { flex: 1; padding: 20px; overflow-y: auto; background: rgba(0,0,0,0.02); }
-.chat-input-area { padding: 15px; border-top: 1px solid #ddd; display: flex; gap: 10px; background: #fff; }
+/* Dashboard Daily Insight Card & Chat Container */
+#ai-insight-card, 
+.chat-container {
+    background-color: var(--ai-bg) !important; /* #3AAFA9 */
+    border: 6px solid var(--accent) !important; /* THICK RED OUTLINE */
+}
+
+/* Light Mode AI Text */
+#ai-insight-card .stat-label,
+#ai-insight-card .stat-number,
+.chat-container .chat-bubble {
+    color: var(--text-black) !important;
+}
+
+/* Chat Layout Fixes */
+.chat-container { width: 100%; max-width: 700px; margin: 0 auto; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 60vh; }
+.chat-history { flex: 1; padding: 20px; overflow-y: auto; background: rgba(0,0,0,0.05); display: flex; flex-direction: column; }
+.chat-input-area { padding: 15px; border-top: 1px solid #ddd; display: flex; gap: 10px; background: var(--bg-white); }
 .chat-bubble { padding: 10px 15px; border-radius: 12px; margin-bottom: 10px; max-width: 80%; font-size: 0.95rem; }
-.chat-user { background: #d32f2f; color: white; align-self: flex-end; }
-.chat-ai { background: #87CEEB !important; color: #000 !important; align-self: flex-start; border: 1px solid #87CEEB; }
+
+/* ALIGNMENT FIX: AI Left, User Right */
+.chat-user { 
+    background: var(--accent); 
+    color: white !important; 
+    align-self: flex-end !important; 
+    margin-left: auto !important;
+    text-align: right;
+}
+.chat-ai { 
+    background: var(--bg-white) !important; 
+    color: var(--text-black) !important; 
+    align-self: flex-start !important; 
+    margin-right: auto !important;
+    border: 2px solid var(--ai-bg); 
+    text-align: left;
+}
 
 /* =========================================
-   9. DARK MODE OVERRIDES (Complete Fix)
+   9. DARK MODE OVERRIDES
    ========================================= */
-body:not(.light-mode) { background-color: #000000 !important; color: #fff !important; }
+body:not(.light-mode) { 
+    background-color: var(--bg-dark-black) !important; 
+    color: var(--text-light-cream) !important; 
+}
 
+/* Dark Mode Cards */
 body:not(.light-mode) .stat-card-centered, 
 body:not(.light-mode) .stats-col, 
 body:not(.light-mode) .side-link, 
@@ -140,32 +219,117 @@ body:not(.light-mode) .card,
 body:not(.light-mode) .picker-card,
 body:not(.light-mode) .login-card,
 body:not(.light-mode) .item-row { 
-    background-color: #1e1e1e !important; 
-    color: #ffffff !important; 
+    background-color: var(--bg-dark-grey) !important; 
+    color: var(--text-light-cream) !important; 
     border-color: #333 !important;
 }
 
-/* Fix Modal in Dark Mode */
+/* Dark Mode Modal */
 body:not(.light-mode) .modal-content {
-    background-color: #222 !important;
-    color: white !important;
+    background-color: var(--bg-dark-black) !important;
+    color: var(--text-light-cream) !important;
+    border: 3px solid var(--accent) !important;
 }
 
-/* Fix Inputs in Dark Mode */
+/* Dark Mode Inputs */
 body:not(.light-mode) input, 
 body:not(.light-mode) select, 
-body:not(.light-mode) textarea {
-    background-color: #333 !important;
-    color: #fff !important;
+body:not(.light-mode) textarea,
+body:not(.light-mode) .chat-input-area {
+    background-color: var(--bg-dark-grey) !important;
+    color: var(--text-white) !important;
     border-color: #555 !important;
 }
 
-/* Fix Text Colors in Dark Mode */
-body:not(.light-mode) h1, body:not(.light-mode) h2, body:not(.light-mode) h3, 
-body:not(.light-mode) h4, body:not(.light-mode) span {
+/* Dark Mode Text Colors */
+body:not(.light-mode) h1, 
+body:not(.light-mode) h2, 
+body:not(.light-mode) h3, 
+body:not(.light-mode) h4 {
+    color: var(--text-white) !important;
+}
+
+/* FIX: "CREATED TODAY", "COMPLETED", "PENDING" -> WHITE IN DARK MODE */
+body:not(.light-mode) .stat-label {
+    color: #ffffff !important;
+}
+
+body:not(.light-mode) .stat-number { 
+    color: var(--accent) !important; 
+}
+
+/* --- DARK MODE AI FEATURE --- */
+body:not(.light-mode) #ai-insight-card,
+body:not(.light-mode) .chat-container {
+    background-color: var(--ai-bg) !important; /* Keep #3AAFA9 */
+    border: 6px solid var(--accent) !important; /* Thick Red */
+}
+
+body:not(.light-mode) #ai-insight-card .stat-label,
+body:not(.light-mode) #ai-insight-card .stat-number {
+    color: var(--text-white) !important;
+}
+
+/* --- CALENDAR DARK MODE FIX (Info Page) --- */
+body:not(.light-mode) #info-calendar-container {
+    background-color: #333333 !important; 
+    color: #ffffff !important; 
+}
+
+body:not(.light-mode) .fc-theme-standard td, 
+body:not(.light-mode) .fc-theme-standard th {
+    border-color: #555 !important;
+}
+
+/* Header Cells: Red BG, White Text */
+#info-calendar-container .fc-col-header-cell {
+    background-color: var(--accent) !important; 
+    color: #ffffff !important;
+}
+#info-calendar-container .fc-col-header-cell-cushion {
+    color: #ffffff !important; 
+    text-decoration: none !important;
+}
+
+/* Day Numbers */
+body:not(.light-mode) .fc-daygrid-day-number {
+    color: #ffffff !important;
+    text-decoration: none !important;
+}
+
+/* Toolbar Title */
+body:not(.light-mode) .fc-toolbar-title {
+    color: #ffffff !important;
+}
+
+/* Buttons */
+body:not(.light-mode) .fc-button {
+    background-color: var(--accent) !important;
+    border-color: var(--accent) !important;
     color: #fff !important;
 }
 
-body:not(.light-mode) .stat-number { color: #d32f2f !important; }
-/* AI Insight Card Text Fix */
-body:not(.light-mode) #ai-message { color: #fff !important; }
+body:not(.light-mode) .fc-daygrid-day-frame:hover {
+    background-color: rgba(255,255,255,0.1);
+}
+
+/* Flatpickr Dark Mode */
+body:not(.light-mode) .flatpickr-calendar,
+body:not(.light-mode) .flatpickr-months,
+body:not(.light-mode) .flatpickr-weekdays,
+body:not(.light-mode) .flatpickr-weekday,
+body:not(.light-mode) .flatpickr-day {
+    background: var(--bg-dark-grey) !important;
+    color: var(--text-white) !important; 
+    fill: var(--text-white) !important;
+    box-shadow: 0 4px 15px rgba(255,255,255,0.1) !important;
+}
+body:not(.light-mode) .flatpickr-day.selected { background: var(--accent) !important; border-color: var(--accent) !important; }
+
+/* Info Page Calendar Specifics */
+#info-calendar-container {
+    width: 100% !important;
+    max-width: 900px !important;
+    margin: 0 auto 30px auto !important;
+    display: block !important;
+}
