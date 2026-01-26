@@ -3,6 +3,11 @@
 {% block title %}DASHBOARD{% endblock %}
 
 {% block top_cards %}
+  <div class="stat-card-centered" id="ai-insight-card" style="border-color: #87CEEB !important;">
+    <div class="stat-label" style="color: #87CEEB;">DAILY INSIGHT (AI)</div>
+    <div class="stat-number" id="ai-message" style="font-size: 1.1rem; color: #fff;">Loading...</div>
+  </div>
+
   <div class="stat-card-centered">
     <div class="stat-label">CREATED TODAY</div>
     <div class="stat-number">{{ created_today }}</div>
@@ -63,4 +68,22 @@
       </ul>
     </div>
   </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        const stats = { pending: "{{ total_pending }}", completed: "{{ total_completed }}" };
+        try {
+            const res = await fetch('/api/ai_insight', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(stats)
+            });
+            const data = await res.json();
+            document.getElementById('ai-message').innerText = data.message;
+        } catch(e) {
+            document.getElementById('ai-message').innerText = "Stay focused!";
+        }
+    });
+</script>
 {% endblock %}

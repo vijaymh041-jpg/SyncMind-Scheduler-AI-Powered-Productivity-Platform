@@ -82,6 +82,8 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
     position: relative !important;
     padding: 30px !important;
     border: 3px solid var(--accent) !important;
+    background-color: #fff !important; /* Default Light Mode */
+    color: #333 !important;
 }
 
 .modal-content h3#modal-title { font-size: 1.4rem !important; margin-bottom: 15px !important; } 
@@ -93,6 +95,9 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
     margin-bottom: 15px !important;
     width: 100% !important;
     padding: 12px !important;
+    background-color: #fff !important; /* Default Light Mode */
+    color: #333 !important;
+    border: 1px solid #ccc !important;
 }
 
 .modal-content::-webkit-scrollbar { width: 8px; }
@@ -133,9 +138,9 @@ body:not(.light-mode) div, body:not(.light-mode) label, body:not(.light-mode) in
 
 body:not(.light-mode) .stat-number { color: #d32f2f !important; }
 
-body:not(.light-mode) input, 
-body:not(.light-mode) textarea,
-body:not(.light-mode) select {
+body:not(.light-mode) .modal-content input, 
+body:not(.light-mode) .modal-content textarea,
+body:not(.light-mode) .modal-content select {
     background-color: #444 !important; 
     border-color: #555 !important; 
     color: white !important;
@@ -181,15 +186,13 @@ body:not(.light-mode) .flatpickr-time input { background: #444 !important; color
 /* =========================================
    9. INFO PAGE CALENDAR LAYOUT & TEXT FIXES
    ========================================= */
-/* CENTER THE CALENDAR CONTAINER */
 #info-calendar-container {
     width: 100% !important;
-    max-width: 900px !important; /* Prevents it from being too wide */
-    margin: 0 auto 30px auto !important; /* Centers it horizontally */
+    max-width: 900px !important;
+    margin: 0 auto 30px auto !important;
     display: block !important;
 }
 
-/* Reset Flatpickr to fit container */
 #info-calendar-container .flatpickr-calendar {
     width: 100% !important;
     max-width: none !important;
@@ -217,6 +220,147 @@ body:not(.light-mode) .flatpickr-time input { background: #444 !important; color
     border: 1px solid transparent;
 }
 
-/* FONT SIZE INCREASES (+3px approx) */
-.info-header-text { font-size: 1.3rem !important; } /* Big Title */
-.info-status-text { font-size: 1.1rem !important; } /* No Plans Text */
+.info-header-text { font-size: 1.3rem !important; }
+.info-status-text { font-size: 1.1rem !important; }
+
+/* =========================================
+   10. PRIORITY BORDERS & ROW STYLES (Fixes VS Code Errors)
+   ========================================= */
+.item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 10px;
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 5px;
+    background-color: #fff; /* Default Light Mode */
+    border-radius: 4px;
+    color: #333; /* Default Light Mode */
+}
+
+/* Dark Mode for Rows */
+body:not(.light-mode) .item-row {
+    background-color: #333 !important;
+    color: #fff !important;
+    border-bottom: 1px solid #444;
+}
+
+/* Priority Classes */
+.border-high { border-left: 5px solid #d32f2f !important; }
+.border-medium { border-left: 5px solid #ffa726 !important; }
+.border-low { border-left: 5px solid #66bb6a !important; }
+
+/* =========================================
+   11. AI FEATURES (SKY BLUE THEME)
+   ========================================= */
+/* The AI Input Field */
+.ai-input-group {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px !important;
+    border-bottom: 1px solid #333;
+    padding-bottom: 15px;
+}
+
+.ai-input {
+    background: transparent !important;
+    border: 2px solid #87CEEB !important; /* Sky Blue */
+    color: #87CEEB !important;
+    font-weight: bold;
+    border-radius: 6px;
+    margin-bottom: 0 !important;
+}
+
+.ai-input::placeholder {
+    color: rgba(135, 206, 235, 0.5) !important;
+}
+
+/* The AI Button */
+.btn-ai {
+    background: transparent !important;
+    border: 2px solid #87CEEB !important; /* Sky Blue */
+    color: #87CEEB !important;
+    cursor: pointer;
+    transition: all 0.3s;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-weight: bold;
+    padding: 10px 15px;
+    border-radius: 6px;
+}
+
+.btn-ai:hover {
+    background: rgba(135, 206, 235, 0.1) !important;
+    box-shadow: 0 0 10px rgba(135, 206, 235, 0.3);
+}
+
+.btn-ai:disabled {
+    border-color: #555 !important;
+    color: #555 !important;
+    cursor: not-allowed;
+}
+
+/* Chat Interface for Info Page */
+.chat-container {
+    width: 100%;
+    max-width: 700px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 60vh;
+}
+
+body:not(.light-mode) .chat-container {
+    background: #1e1e1e;
+    border: 1px solid #333;
+}
+
+.chat-history {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.02);
+}
+
+.chat-input-area {
+    padding: 15px;
+    border-top: 1px solid #ddd;
+    display: flex;
+    gap: 10px;
+    background: #fff;
+}
+
+body:not(.light-mode) .chat-input-area {
+    background: #252525;
+    border-top: 1px solid #333;
+}
+
+.chat-bubble {
+    padding: 10px 15px;
+    border-radius: 12px;
+    margin-bottom: 10px;
+    max-width: 80%;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.chat-user {
+    background: #d32f2f;
+    color: white;
+    align-self: flex-end;
+    margin-left: auto;
+}
+
+.chat-ai {
+    background: #87CEEB; /* Sky Blue */
+    color: #000;
+    align-self: flex-start;
+    border: 1px solid #87CEEB;
+}

@@ -6,48 +6,93 @@
     <title>LOGIN - ROUTINE HUB</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='custom_overrides.css') }}">
     <style>
-        body { display: flex; justify-content: center; align-items: center; height: 100vh; flex-direction: column; }
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; padding: 20px; position: relative; }
         .login-card { width: 100%; max-width: 400px; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; }
-        input { width: 100%; padding: 12px; margin: 10px 0; border-radius: 6px; border: 2px solid #ddd; font-weight: 900; }
-        .btn-main { width: 100%; padding: 15px; background: #d32f2f; color: white; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; margin-top: 10px; }
-        .links { margin-top: 20px; font-size: 0.9rem; }
-        .links a { color: #d32f2f; text-decoration: none; font-weight: 900; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 2px solid #ddd; font-weight: 900; }
+        .btn-main { width: 100%; padding: 15px; background: #d32f2f; color: white; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; margin-top: 15px; }
+        
+        /* --- NEW SWITCH STYLES --- */
+        .theme-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #d32f2f; }
+        input:checked + .slider:before { transform: translateX(26px); }
     </style>
 </head>
-<body class="light-mode"> <div class="login-card stat-col">
-        <h1 style="color:#d32f2f; margin-bottom: 20px;">ROUTINE HUB</h1>
+<body class="light-mode">
+
+    <div class="theme-container">
+        <span>THEME</span>
+        <label class="switch">
+            <input type="checkbox" id="theme-switch">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="login-card stat-col">
+        <h2 style="color:#d32f2f; margin-bottom: 20px;">LOGIN</h2>
         
-        <input type="email" id="email" placeholder="EMAIL">
-        <input type="password" id="password" placeholder="PASSWORD">
+        {% with messages = get_flashed_messages(category_filter=["error"]) %}
+            {% if messages %}
+                <div style="color: red; margin-bottom: 10px; font-weight: bold;">{{ messages[0] }}</div>
+            {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="/login">
+            <input type="email" name="email" placeholder="EMAIL ADDRESS" required>
+            <input type="password" name="password" placeholder="PASSWORD" required>
+            <button type="submit" class="btn-main">LOGIN</button>
+        </form>
         
-        <button class="btn-main" onclick="login()">LOGIN</button>
-        
-        <div class="links">
-            <a href="{{ url_for('register_page') }}">CREATE ACCOUNT</a> | 
-            <a href="{{ url_for('guest_login') }}">CONTINUE AS GUEST</a>
-        </div>
-        
-        <div style="margin-top: 30px;">
-            <label class="switch">
-                <input type="checkbox" id="theme-switch">
-                <span class="slider"></span>
-            </label>
-            <span style="font-size: 0.8rem; margin-left: 10px;">DARK MODE</span>
-        </div>
+        <p style="margin-top: 15px;">
+            <a href="/register" style="color:#d32f2f;">CREATE ACCOUNT</a>
+        </p>
     </div>
 
     <script>
-        // Theme Logic
         const toggle = document.getElementById('theme-switch');
         const body = document.body;
+        
         if(localStorage.getItem('theme') === 'dark'){
             body.classList.remove('light-mode');
-            if(toggle) toggle.checked = false; 
+            toggle.checked = false;
         } else {
-             body.classList.add('light-mode');
-             if(toggle) toggle.checked = true;
+            body.classList.add('light-mode');
+            toggle.checked = true;
         }
-        
+
         toggle.addEventListener('change', function() {
             if(this.checked) {
                 body.classList.add('light-mode');
@@ -57,23 +102,6 @@
                 localStorage.setItem('theme', 'dark');
             }
         });
-
-        async function login() {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            
-            const res = await fetch('/login', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ email, password })
-            });
-            
-            const data = await res.json();
-            if(res.ok) {
-                window.location.href = data.redirect;
-            } else {
-                alert(data.msg);
-            }
-        }
     </script>
 </body>
 </html>

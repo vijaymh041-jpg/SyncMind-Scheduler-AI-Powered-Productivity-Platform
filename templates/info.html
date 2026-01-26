@@ -1,73 +1,59 @@
 {% extends 'layout.html' %}
 
-{% block title %}INFO{% endblock %}
+{% block title %}INFO (CHAT){% endblock %}
 
 {% block main %}
   <div class="stats-col" style="text-align:center; min-height: 80vh; display: flex; flex-direction: column; align-items: center;">
     
-    <h3 class="info-header-text" style="margin-bottom:20px; color:#d32f2f;">
-        SELECT A DATE TO VIEW SCHEDULE
-    </h3>
+    <h3 style="margin-bottom:20px; color:#d32f2f;">ASK YOUR SCHEDULE</h3>
 
-    <div id="info-calendar-container">
-        <input type="text" id="info-date-picker" style="display:none;">
-        <div id="inline-calendar"></div>
-    </div>
-
-    <h2 id="schedule-header" style="margin-top:20px;">
-        {{ user_name }}, YOUR SCHEDULE IS FREE
-    </h2>
-    
-    <div id="schedule-results" style="width:100%; text-align:left; max-width:600px; margin-top:20px;">
-        <p class="info-status-text" style="text-align:center; color:#888;">
-            NO PLANS, TASKS OR ROUTINES ON THIS DATE
-        </p>
+    <div class="chat-container">
+        <div id="chat-history" class="chat-history">
+            <div class="chat-bubble chat-ai">Hello {{ user_name }}! I know your entire schedule. Ask me anything like "Am I free tonight?"</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Ask about your schedule..." style="flex:1; border: 2px solid #87CEEB !important; border-radius: 6px;">
+            <button class="btn-ai" onclick="sendMessage()" style="padding: 0 20px;">SEND</button>
+        </div>
     </div>
   </div>
 {% endblock %}
 
 {% block extra_scripts %}
 <script>
-  // Initialize Full Width Calendar
-  flatpickr("#inline-calendar", {
-    inline: true,
-    dateFormat: "Y-m-d",
-    onChange: async function(selected, dateStr) {
-        document.getElementById('schedule-header').innerHTML = "LOADING SCHEDULE...";
-        document.getElementById('schedule-results').innerHTML = "";
+    async function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value;
+        if(!text) return;
 
-        const res = await fetch('/get_schedule', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ date: dateStr })
-        });
-        
-        const data = await res.json();
-        
-        const userName = "{{ user_name }}"; 
+        // User Bubble
+        addBubble(text, 'chat-user');
+        input.value = '';
 
-        if (data.tasks.length === 0 && data.plans.length === 0 && data.routines.length === 0) {
-            document.getElementById('schedule-header').innerHTML = `${userName}, YOUR SCHEDULE IS FREE`;
-            // Applied class here as well for dynamic updates
-            document.getElementById('schedule-results').innerHTML = '<p class="info-status-text" style="text-align:center; color:#888;">NO PLANS, TASKS OR ROUTINES ON THIS DATE</p>';
-        } else {
-            document.getElementById('schedule-header').innerHTML = `SCHEDULE FOR ${dateStr}`;
-            let html = '<ul style="list-style:none; padding:0;">';
-            
-            data.tasks.forEach(t => {
-                html += `<li style="background:#fff; padding:10px; margin-bottom:5px; border-left:4px solid #d32f2f; color:#333;"><strong>TASK:</strong> ${t.title} <span style="float:right">${t.deadline_time}</span></li>`;
+        // API Call
+        try {
+            const res = await fetch('/api/ai_chat', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ query: text })
             });
-            data.routines.forEach(r => {
-                html += `<li style="background:#fff; padding:10px; margin-bottom:5px; border-left:4px solid #ff9800; color:#333;"><strong>ROUTINE:</strong> ${r.name} <span style="float:right">${r.start_time} - ${r.end_time}</span></li>`;
-            });
-            data.plans.forEach(p => {
-                html += `<li style="background:#fff; padding:10px; margin-bottom:5px; border-left:4px solid #2196f3; color:#333;"><strong>PLAN:</strong> ${p.title} <span style="float:right">${p.time}</span></li>`;
-            });
-            
-            html += '</ul>';
-            document.getElementById('schedule-results').innerHTML = html;
+            const data = await res.json();
+            addBubble(data.reply, 'chat-ai');
+        } catch(e) {
+            addBubble("AI Error.", 'chat-ai');
         }
     }
-  });
+
+    function addBubble(text, className) {
+        const history = document.getElementById('chat-history');
+        const div = document.createElement('div');
+        div.className = `chat-bubble ${className}`;
+        div.innerText = text;
+        history.appendChild(div);
+        history.scrollTop = history.scrollHeight;
+    }
+    
+    document.getElementById('chat-input').addEventListener('keypress', (e) => {
+        if(e.key === 'Enter') sendMessage();
+    });
 </script>
 {% endblock %}

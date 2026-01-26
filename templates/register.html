@@ -8,14 +8,62 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <style>
-        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; padding: 20px; }
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; padding: 20px; position: relative; }
         .login-card { width: 100%; max-width: 450px; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; }
         input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 2px solid #ddd; font-weight: 900; }
         .btn-main { width: 100%; padding: 15px; background: #d32f2f; color: white; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; margin-top: 15px; }
         .btn-sec { width: 100%; padding: 10px; background: #555; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 5px; }
+        
+        /* --- NEW SWITCH STYLES --- */
+        .theme-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #d32f2f; }
+        input:checked + .slider:before { transform: translateX(26px); }
     </style>
 </head>
 <body class="light-mode">
+    
+    <div class="theme-container">
+        <span>THEME</span>
+        <label class="switch">
+            <input type="checkbox" id="theme-switch">
+            <span class="slider"></span>
+        </label>
+    </div>
+
     <div class="login-card stat-col">
         <h2 style="color:#d32f2f; margin-bottom: 20px;">REGISTER</h2>
         
@@ -35,73 +83,63 @@
         
         <button class="btn-main" onclick="register()">REGISTER</button>
         
-        <p style="margin-top: 15px;"><a href="{{ url_for('login_page') }}" style="color:#d32f2f;">ALREADY HAVE ACCOUNT?</a></p>
-
-        <div style="margin-top: 20px;">
-            <label class="switch">
-                <input type="checkbox" id="theme-switch">
-                <span class="slider"></span>
-            </label>
-        </div>
+        <p style="margin-top: 15px;"><a href="/login" style="color:#d32f2f;">ALREADY HAVE ACCOUNT?</a></p>
     </div>
 
     <script>
         // Theme Logic
         const toggle = document.getElementById('theme-switch');
         const body = document.body;
+        
+        // Load saved theme
         if(localStorage.getItem('theme') === 'dark'){
-            body.classList.remove('light-mode'); if(toggle) toggle.checked = false;
+            body.classList.remove('light-mode');
+            toggle.checked = false; 
         } else {
-             body.classList.add('light-mode'); if(toggle) toggle.checked = true;
+            body.classList.add('light-mode');
+            toggle.checked = true;
         }
-        if(toggle) {
-            toggle.addEventListener('change', function() {
-                if(this.checked) { body.classList.add('light-mode'); localStorage.setItem('theme', 'light'); } 
-                else { body.classList.remove('light-mode'); localStorage.setItem('theme', 'dark'); }
-            });
-        }
+
+        toggle.addEventListener('change', function() {
+            if(this.checked) {
+                body.classList.add('light-mode');
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.remove('light-mode');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
 
         flatpickr("#dob", { dateFormat: "Y-m-d" });
 
-        // --- UPDATED SEND OTP LOGIC ---
         async function sendOTP() {
             const email = document.getElementById('email').value;
             const btn = document.getElementById('otp-btn');
-
             if(!email) return alert("Enter Email First");
             
-            // Visual Feedback
             const originalText = btn.innerText;
-            btn.innerText = "SENDING...";
-            btn.disabled = true;
+            btn.innerText = "SENDING..."; btn.disabled = true;
             
             try {
                 const res = await fetch('/send_otp', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ email })
                 });
-                
                 const data = await res.json();
-
                 if(res.ok) {
                     document.getElementById('otp-section').style.display = 'block';
                     alert("OTP Sent to Email!");
-                    btn.innerText = "RESEND OTP";
-                    btn.disabled = false;
+                    btn.innerText = "RESEND OTP"; btn.disabled = false;
                 } else {
                     alert("ERROR: " + data.msg);
-                    btn.innerText = originalText;
-                    btn.disabled = false;
+                    btn.innerText = originalText; btn.disabled = false;
                 }
             } catch (err) {
-                console.error(err);
-                alert("Network Error: Check console logs.");
-                btn.innerText = originalText;
-                btn.disabled = false;
+                console.error(err); alert("Network Error");
+                btn.innerText = originalText; btn.disabled = false;
             }
         }
 
-        // --- UPDATED REGISTER LOGIC ---
         async function register() {
             const name = document.getElementById('name').value;
             const dob = document.getElementById('dob').value;
@@ -111,20 +149,14 @@
             const pw = document.getElementById('password').value;
             const cpw = document.getElementById('confirm_password').value;
 
-            // MANDATORY CHECKS
             if(!name || !dob || !qual || !email || !otp || !pw) return alert("All fields are mandatory");
             if(pw !== cpw) return alert("Passwords do not match");
-
-            // 8-4 RULE REGEX (Min 8, 1 Upper, 1 Lower, 1 Number, 1 Special)
-            const pwRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-            if(!pwRegex.test(pw)) return alert("Password must be 8+ chars, with Upper, Lower, Number & Special char.");
 
             try {
                 const res = await fetch('/verify_register', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ name, dob, qualification: qual, email, otp, password: pw })
                 });
-
                 const data = await res.json();
                 if(res.ok) {
                     alert("Registration Successful! Please Login.");
@@ -132,9 +164,7 @@
                 } else {
                     alert(data.msg);
                 }
-            } catch (err) {
-                alert("Error connecting to server: " + err);
-            }
+            } catch (err) { alert("Error connecting to server: " + err); }
         }
     </script>
 </body>
