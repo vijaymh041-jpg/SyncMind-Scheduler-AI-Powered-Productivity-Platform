@@ -25,9 +25,9 @@ app.secret_key = os.urandom(24)
 user_uri = os.getenv("MONGO_URI")
 
 # --- AI CONFIGURATION (FIXED: Standard Library + Flash Model) ---
-GEMINI_API_KEY = "AIzaSyCXMW0W4JNDuPp7Yj5vKy8bc3UZon0rPEo"
+GEMINI_API_KEY = "AIzaSyBCHaETna-Oqpvgh00gIidfn0WvdjIe2GU"
 genai.configure(api_key=GEMINI_API_KEY)
-AI_MODEL_NAME = 'gemini-1.5-flash' # The universal stable model
+AI_MODEL_NAME = 'gemini-2.5-flash' # The universal stable model
 
 # Email Config
 mail_server = os.getenv("MAIL_SERVER", "smtp-relay.brevo.com") 

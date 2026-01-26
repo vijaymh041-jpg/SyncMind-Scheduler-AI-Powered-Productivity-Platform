@@ -35,7 +35,7 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
 .add-action-bar .action-text { font-size: 1.3rem; font-weight: 900; }
 
 /* =========================================
-   4. LAYOUT BLOCKS & STAT CARDS (WITH RED BORDER)
+   4. LAYOUT BLOCKS & STAT CARDS
    ========================================= */
 .top-cards { display: flex; flex-direction: row; gap: 12px; width: 100%; margin-bottom: 20px; }
 
@@ -57,7 +57,7 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
 .stats-col li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; }
 
 /* =========================================
-   5. SIDEBAR & PICKERS (WITH RED BORDER)
+   5. SIDEBAR & PICKERS
    ========================================= */
 .side-nav { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
 .side-link { display: flex; align-items: center; padding: 12px 18px; background-color: #fff; color: #333; text-decoration: none; font-size: 0.95rem; border-radius: 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); transition: 0.2s; }
@@ -73,7 +73,7 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
 .picker-card h4 { font-size: 1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; width: 100%; text-align: center; color: var(--accent); }
 
 /* =========================================
-   6. MODAL & FORM SPACING (WITH RED BORDER)
+   6. MODAL & INPUTS (THEME FIXES)
    ========================================= */
 .modal-content {
     max-height: 85vh !important;
@@ -82,285 +82,90 @@ h1, h2, h3, h4, h5, h6 { font-weight: 900 !important; letter-spacing: 0.5px; }
     position: relative !important;
     padding: 30px !important;
     border: 3px solid var(--accent) !important;
-    background-color: #fff !important; /* Default Light Mode */
+    background-color: #fff !important; /* Force White in Light Mode */
     color: #333 !important;
+}
+
+/* Light Mode Inputs (Fixes Dark Grey Input on White Modal) */
+input, select, textarea {
+    background-color: #fff !important;
+    color: #000 !important;
+    border: 2px solid #ddd !important;
+    padding: 10px;
+    border-radius: 5px;
 }
 
 .modal-content h3#modal-title { font-size: 1.4rem !important; margin-bottom: 15px !important; } 
-.modal-content h4, .picker-card h4 { font-size: 1rem !important; }
-
-.modal-content input,
-.modal-content select,
-.modal-content textarea {
-    margin-bottom: 15px !important;
-    width: 100% !important;
-    padding: 12px !important;
-    background-color: #fff !important; /* Default Light Mode */
-    color: #333 !important;
-    border: 1px solid #ccc !important;
-}
-
-.modal-content::-webkit-scrollbar { width: 8px; }
-.modal-content::-webkit-scrollbar-track { background: transparent; }
-.modal-content::-webkit-scrollbar-thumb { background-color: #ccc; border-radius: 4px; }
-
-.login-card { border: 3px solid var(--accent) !important; }
 
 /* =========================================
-   7. DARK MODE FIXES
+   7. ITEM ROWS (SPACING & BORDERS)
    ========================================= */
-body:not(.light-mode) { background-color: #000000 !important; }
+.item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 15px; /* Added padding to separate text from border */
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 8px;
+    background-color: #fff;
+    border-radius: 4px;
+    color: #333;
+}
+
+.item-row > div:first-child { padding-left: 12px; } /* Extra spacing for text */
+
+.border-high { border-left: 6px solid #d32f2f !important; }
+.border-medium { border-left: 6px solid #ffa726 !important; }
+.border-low { border-left: 6px solid #66bb6a !important; }
+
+/* =========================================
+   8. CHAT & INSIGHTS
+   ========================================= */
+.chat-container { width: 100%; max-width: 700px; margin: 0 auto; background: #fff; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); overflow: hidden; display: flex; flex-direction: column; height: 60vh; }
+.chat-history { flex: 1; padding: 20px; overflow-y: auto; background: rgba(0,0,0,0.02); }
+.chat-input-area { padding: 15px; border-top: 1px solid #ddd; display: flex; gap: 10px; background: #fff; }
+.chat-bubble { padding: 10px 15px; border-radius: 12px; margin-bottom: 10px; max-width: 80%; font-size: 0.95rem; }
+.chat-user { background: #d32f2f; color: white; align-self: flex-end; }
+.chat-ai { background: #87CEEB !important; color: #000 !important; align-self: flex-start; border: 1px solid #87CEEB; }
+
+/* =========================================
+   9. DARK MODE OVERRIDES (Complete Fix)
+   ========================================= */
+body:not(.light-mode) { background-color: #000000 !important; color: #fff !important; }
 
 body:not(.light-mode) .stat-card-centered, 
 body:not(.light-mode) .stats-col, 
 body:not(.light-mode) .side-link, 
 body:not(.light-mode) .card, 
 body:not(.light-mode) .picker-card,
-body:not(.light-mode) .login-card { 
-    background-color: #333333 !important; 
+body:not(.light-mode) .login-card,
+body:not(.light-mode) .item-row { 
+    background-color: #1e1e1e !important; 
     color: #ffffff !important; 
-    box-shadow: 0 4px 10px rgba(255,255,255,0.1); 
-    border-color: var(--accent) !important;
+    border-color: #333 !important;
 }
 
+/* Fix Modal in Dark Mode */
 body:not(.light-mode) .modal-content {
     background-color: #222 !important;
     color: white !important;
-    border: 3px solid var(--accent) !important;
 }
 
+/* Fix Inputs in Dark Mode */
+body:not(.light-mode) input, 
+body:not(.light-mode) select, 
+body:not(.light-mode) textarea {
+    background-color: #333 !important;
+    color: #fff !important;
+    border-color: #555 !important;
+}
+
+/* Fix Text Colors in Dark Mode */
 body:not(.light-mode) h1, body:not(.light-mode) h2, body:not(.light-mode) h3, 
-body:not(.light-mode) h4, body:not(.light-mode) h5, body:not(.light-mode) h6,
-body:not(.light-mode) li, body:not(.light-mode) span:not(.stat-number),
-body:not(.light-mode) div, body:not(.light-mode) label, body:not(.light-mode) input {
-    color: #ffffff !important;
+body:not(.light-mode) h4, body:not(.light-mode) span {
+    color: #fff !important;
 }
 
 body:not(.light-mode) .stat-number { color: #d32f2f !important; }
-
-body:not(.light-mode) .modal-content input, 
-body:not(.light-mode) .modal-content textarea,
-body:not(.light-mode) .modal-content select {
-    background-color: #444 !important; 
-    border-color: #555 !important; 
-    color: white !important;
-}
-
-/* =========================================
-   8. CALENDAR STYLING
-   ========================================= */
-.flatpickr-calendar {
-    border: 3px solid var(--accent) !important;
-    border-radius: 8px !important;
-}
-
-body:not(.light-mode) .flatpickr-calendar,
-body:not(.light-mode) .flatpickr-months,
-body:not(.light-mode) .flatpickr-weekdays,
-body:not(.light-mode) .flatpickr-weekday {
-    background: #333 !important;
-    box-shadow: 0 4px 15px rgba(255,255,255,0.1) !important;
-    color: #fff !important; fill: #fff !important;
-}
-
-.flatpickr-current-month { padding-top: 15px !important; height: 40px !important; }
-body:not(.light-mode) .flatpickr-month,
-body:not(.light-mode) .flatpickr-current-month,
-body:not(.light-mode) .flatpickr-current-month .cur-year,
-body:not(.light-mode) .flatpickr-current-month .flatpickr-monthDropdown-months { color: #fff !important; fill: #fff !important; }
-body:not(.light-mode) .flatpickr-prev-month,
-body:not(.light-mode) .flatpickr-next-month { color: #fff !important; fill: #fff !important; padding-top: 10px !important; }
-body:not(.light-mode) .flatpickr-prev-month svg,
-body:not(.light-mode) .flatpickr-next-month svg { fill: #fff !important; }
-
-body:not(.light-mode) .flatpickr-am-pm,
-body:not(.light-mode) .flatpickr-time .flatpickr-am-pm { color: #fff !important; background: #444 !important; }
-
-body:not(.light-mode) .flatpickr-day { color: #fff !important; }
-body:not(.light-mode) .flatpickr-day:hover,
-body:not(.light-mode) .flatpickr-day:focus { background: #555 !important; border-color: #555 !important; }
-body:not(.light-mode) .flatpickr-day.selected { background: #d32f2f !important; border-color: #d32f2f !important; color: #fff !important; }
-body:not(.light-mode) .flatpickr-time { background: #333 !important; }
-body:not(.light-mode) .flatpickr-time input { background: #444 !important; color: #fff !important; }
-
-/* =========================================
-   9. INFO PAGE CALENDAR LAYOUT & TEXT FIXES
-   ========================================= */
-#info-calendar-container {
-    width: 100% !important;
-    max-width: 900px !important;
-    margin: 0 auto 30px auto !important;
-    display: block !important;
-}
-
-#info-calendar-container .flatpickr-calendar {
-    width: 100% !important;
-    max-width: none !important;
-    box-shadow: none !important;
-}
-
-#info-calendar-container .flatpickr-days { width: 100% !important; }
-#info-calendar-container .dayContainer {
-    width: 100% !important;
-    min-width: 100% !important;
-    max-width: none !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    justify-content: space-around !important;
-}
-
-#info-calendar-container .flatpickr-day {
-    flex-basis: 14.28% !important;
-    max-width: 14.28% !important;
-    height: 60px !important;
-    line-height: 60px !important;
-    font-size: 1.1rem !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    border: 1px solid transparent;
-}
-
-.info-header-text { font-size: 1.3rem !important; }
-.info-status-text { font-size: 1.1rem !important; }
-
-/* =========================================
-   10. PRIORITY BORDERS & ROW STYLES (Fixes VS Code Errors)
-   ========================================= */
-.item-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 15px 10px;
-    border-bottom: 1px solid #ddd;
-    margin-bottom: 5px;
-    background-color: #fff; /* Default Light Mode */
-    border-radius: 4px;
-    color: #333; /* Default Light Mode */
-}
-
-/* Dark Mode for Rows */
-body:not(.light-mode) .item-row {
-    background-color: #333 !important;
-    color: #fff !important;
-    border-bottom: 1px solid #444;
-}
-
-/* Priority Classes */
-.border-high { border-left: 5px solid #d32f2f !important; }
-.border-medium { border-left: 5px solid #ffa726 !important; }
-.border-low { border-left: 5px solid #66bb6a !important; }
-
-/* =========================================
-   11. AI FEATURES (SKY BLUE THEME)
-   ========================================= */
-/* The AI Input Field */
-.ai-input-group {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px !important;
-    border-bottom: 1px solid #333;
-    padding-bottom: 15px;
-}
-
-.ai-input {
-    background: transparent !important;
-    border: 2px solid #87CEEB !important; /* Sky Blue */
-    color: #87CEEB !important;
-    font-weight: bold;
-    border-radius: 6px;
-    margin-bottom: 0 !important;
-}
-
-.ai-input::placeholder {
-    color: rgba(135, 206, 235, 0.5) !important;
-}
-
-/* The AI Button */
-.btn-ai {
-    background: transparent !important;
-    border: 2px solid #87CEEB !important; /* Sky Blue */
-    color: #87CEEB !important;
-    cursor: pointer;
-    transition: all 0.3s;
-    white-space: nowrap;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
-    font-weight: bold;
-    padding: 10px 15px;
-    border-radius: 6px;
-}
-
-.btn-ai:hover {
-    background: rgba(135, 206, 235, 0.1) !important;
-    box-shadow: 0 0 10px rgba(135, 206, 235, 0.3);
-}
-
-.btn-ai:disabled {
-    border-color: #555 !important;
-    color: #555 !important;
-    cursor: not-allowed;
-}
-
-/* Chat Interface for Info Page */
-.chat-container {
-    width: 100%;
-    max-width: 700px;
-    margin: 0 auto;
-    background: #fff;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    height: 60vh;
-}
-
-body:not(.light-mode) .chat-container {
-    background: #1e1e1e;
-    border: 1px solid #333;
-}
-
-.chat-history {
-    flex: 1;
-    padding: 20px;
-    overflow-y: auto;
-    background: rgba(0,0,0,0.02);
-}
-
-.chat-input-area {
-    padding: 15px;
-    border-top: 1px solid #ddd;
-    display: flex;
-    gap: 10px;
-    background: #fff;
-}
-
-body:not(.light-mode) .chat-input-area {
-    background: #252525;
-    border-top: 1px solid #333;
-}
-
-.chat-bubble {
-    padding: 10px 15px;
-    border-radius: 12px;
-    margin-bottom: 10px;
-    max-width: 80%;
-    font-size: 0.95rem;
-    line-height: 1.4;
-}
-
-.chat-user {
-    background: #d32f2f;
-    color: white;
-    align-self: flex-end;
-    margin-left: auto;
-}
-
-.chat-ai {
-    background: #87CEEB; /* Sky Blue */
-    color: #000;
-    align-self: flex-start;
-    border: 1px solid #87CEEB;
-}
+/* AI Insight Card Text Fix */
+body:not(.light-mode) #ai-message { color: #fff !important; }

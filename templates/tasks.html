@@ -26,33 +26,21 @@
     <h4 class="text-priority-high">YOUR TASKS</h4>
     <ul id="task-list" style="list-style: none; padding: 0;">
       {% for t in tasks %}
-      <li id="row-{{ t._id }}" 
-          class="item-row border-{{ t.priority|lower }}"
-          data-id="{{ t._id }}" 
-          data-title="{{ t.title }}" 
-          data-desc="{{ t.description }}" 
-          data-prio="{{ t.priority }}" 
-          data-date="{{ t.deadline_date }}" 
-          data-time="{{ t.deadline_time }}">
-        
+      <li class="item-row border-{{ t.priority|lower }}" data-id="{{ t._id }}" data-title="{{ t.title }}" data-desc="{{ t.description }}" data-prio="{{ t.priority }}" data-date="{{ t.deadline_date }}" data-time="{{ t.deadline_time }}">
         <div style="flex: 1;">
-          <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
             <strong style="font-size:1.1rem;">{{ t.title }}</strong>
             <span style="font-size: 0.7rem; background: #333; color: #fff; padding: 2px 6px; border-radius: 4px;">{{ t.priority }}</span>
           </div>
-          <div style="font-size: 0.9rem; opacity: 0.8; margin-bottom: 5px;">{{ t.description }}</div>
+          <div style="font-size: 0.9rem; opacity: 0.8; margin: 5px 0;">{{ t.description }}</div>
           <div style="color: #888; font-size: 0.9rem;">Due: {{ t.deadline_date }} at <span style="font-weight: bold; color: #d32f2f;">{{ t.deadline_time }}</span></div>
         </div>
         
-        <div style="text-align:right; display: flex; gap: 15px; align-items: center;">
-          {% if t.status == 'finished' %}
-            <span style="color:green; font-weight:900; font-size:0.9rem;">COMPLETED</span>
-            <button onclick="deleteTask('{{ t._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color: #ef5350;" title="Delete">❌</button>
-          {% else %}
-            <span style="color:#d32f2f; font-weight:900; font-size:0.9rem;">NOT COMPLETED</span>
-            <button onclick="editTask(this)" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color: #ffa726;" title="Edit">✏️</button>
-            <button onclick="finishTask('{{ t._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color: #66bb6a;" title="Finish">✅</button>
-            <button onclick="deleteTask('{{ t._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color: #ef5350;" title="Delete">❌</button>
+        <div style="text-align:right; display: flex; gap: 15px;">
+          <button onclick="deleteTask('{{ t._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color: #ef5350;">❌</button>
+          {% if t.status != 'finished' %}
+          <button onclick="finishTask('{{ t._id }}')" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color: #66bb6a;">✅</button>
+          <button onclick="editTask(this)" style="background:none; border:none; cursor:pointer; font-size:1.2rem; color: #ffa726;">✏️</button>
           {% endif %}
         </div>
       </li>
@@ -72,33 +60,22 @@
       </div>
 
       <input type="hidden" id="t-id">
-      <label style="font-weight:bold; font-size:0.8rem; display:block; margin-bottom:5px;">TITLE</label>
       <input type="text" id="t-title" placeholder="Task Title">
-      
-      <label style="font-weight:bold; font-size:0.8rem; display:block; margin-bottom:5px;">DESCRIPTION</label>
-      <textarea id="t-desc" placeholder="Description" rows="3" style="resize:none; font-family:inherit;"></textarea>
-
-      <label style="font-weight:bold; font-size:0.8rem; display:block; margin-bottom:5px;">PRIORITY</label>
+      <textarea id="t-desc" placeholder="Description" rows="3"></textarea>
       <select id="t-priority">
         <option value="High">HIGH PRIORITY</option>
         <option value="Medium">MEDIUM PRIORITY</option>
         <option value="Low">LOW PRIORITY</option>
       </select>
       
-      <div style="display: flex; gap: 15px; margin-bottom: 25px;">
-        <div style="flex: 1;">
-          <label style="font-weight:bold; font-size:0.8rem; display:block; margin-bottom:5px; color:#d32f2f;">DATE</label>
-          <input type="text" id="t-date" style="text-align: center; font-weight: bold; border: 2px solid #d32f2f; border-radius: 6px;">
-        </div>
-        <div style="flex: 1;">
-          <label style="font-weight:bold; font-size:0.8rem; display:block; margin-bottom:5px; color:#d32f2f;">TIME</label>
-          <input type="text" id="t-time" style="text-align: center; font-weight: bold; border: 2px solid #d32f2f; border-radius: 6px;">
-        </div>
+      <div style="display: flex; gap: 15px;">
+        <input type="text" id="t-date" placeholder="Date">
+        <input type="text" id="t-time" placeholder="Time">
       </div>
 
-      <div style="display:flex; gap:10px;">
-        <button id="btn-submit" onclick="submitTask()" style="flex:1; background:#d32f2f; color:white; border:none; padding:12px; border-radius:6px; font-weight:900; cursor:pointer;">ADD</button>
-        <button onclick="closeModal()" style="flex:1; background:#777; color:white; border:none; padding:12px; border-radius:6px; font-weight:900; cursor:pointer;">CANCEL</button>
+      <div style="display:flex; gap:10px; margin-top: 15px;">
+        <button id="btn-submit" onclick="submitTask()" style="flex:1; background:#d32f2f; color:white; border:none; padding:12px; border-radius:6px;">ADD</button>
+        <button onclick="closeModal()" style="flex:1; background:#777; color:white; border:none; padding:12px; border-radius:6px;">CANCEL</button>
       </div>
     </div>
   </div>
@@ -115,11 +92,9 @@
     }
   }
 
-  // --- AI LOGIC ---
   async function magicFill() {
     const text = document.getElementById('ai-text').value;
     if(!text) return alert("Please type something first!");
-    
     const btn = document.querySelector('.btn-ai');
     btn.innerText = "⏳..."; btn.disabled = true;
 
@@ -135,71 +110,58 @@
         if(data.priority) document.getElementById('t-priority').value = data.priority;
         if(data.date) { document.getElementById('t-date').value = data.date; datePicker.setDate(data.date); }
         if(data.time) { document.getElementById('t-time').value = data.time; timePicker.setDate(data.time); }
-    } catch(e) { alert("AI Error: Check API Key"); }
-    
+    } catch(e) { alert("AI Error"); }
     btn.innerText = "✨ FILL"; btn.disabled = false;
   }
 
-  function openModal() {
+  // --- GLOBAL FUNCTIONS FOR MODAL ---
+  window.openModal = function() {
     document.getElementById('t-id').value = '';
     document.getElementById('t-title').value = '';
     document.getElementById('t-desc').value = '';
     document.getElementById('ai-text').value = ''; 
-    
     initPickers();
     datePicker.clear();
     timePicker.clear();
-
     document.getElementById('modal-title').innerText = "ADD NEW TASK";
     document.getElementById('btn-submit').innerText = "ADD";
     document.getElementById('add-modal').style.display = 'flex';
   }
 
-  function editTask(btn) {
+  window.editTask = function(btn) {
     const li = btn.closest('li');
-    const id = li.getAttribute('data-id');
-    const title = li.getAttribute('data-title');
-    const desc = li.getAttribute('data-desc');
-    const prio = li.getAttribute('data-prio');
-    const date = li.getAttribute('data-date');
-    const time = li.getAttribute('data-time');
-
-    document.getElementById('t-id').value = id;
-    document.getElementById('t-title').value = title;
-    document.getElementById('t-desc').value = desc;
-    document.getElementById('t-priority').value = prio;
-
+    document.getElementById('t-id').value = li.getAttribute('data-id');
+    document.getElementById('t-title').value = li.getAttribute('data-title');
+    document.getElementById('t-desc').value = li.getAttribute('data-desc');
+    document.getElementById('t-priority').value = li.getAttribute('data-prio');
+    initPickers();
+    datePicker.setDate(li.getAttribute('data-date'));
+    timePicker.setDate(li.getAttribute('data-time'));
     document.getElementById('modal-title').innerText = "EDIT TASK";
     document.getElementById('btn-submit').innerText = "UPDATE";
-
     document.getElementById('add-modal').style.display = 'flex';
-    initPickers();
-    datePicker.setDate(date);
-    timePicker.setDate(time, true);
-    
-    event.stopPropagation();
   }
 
-  function closeModal() { document.getElementById('add-modal').style.display = 'none'; }
+  window.closeModal = function() { document.getElementById('add-modal').style.display = 'none'; }
 
-  async function submitTask() {
+  window.submitTask = async function() {
     const id = document.getElementById('t-id').value;
-    const title = document.getElementById('t-title').value;
-    const description = document.getElementById('t-desc').value;
-    const priority = document.getElementById('t-priority').value;
-    const date = document.getElementById('t-date').value;
-    const time = document.getElementById('t-time').value;
-
-    if(!title || !description || !date || !time) { alert("ALL FIELDS ARE MANDATORY"); return; }
-    const payload = { title, description, priority, date, time };
-
+    const payload = {
+        title: document.getElementById('t-title').value,
+        description: document.getElementById('t-desc').value,
+        priority: document.getElementById('t-priority').value,
+        date: document.getElementById('t-date').value,
+        time: document.getElementById('t-time').value
+    };
+    if(!payload.title || !payload.date) return alert("Title and Date required");
+    
     const url = id ? '/edit_task/'+id : '/add_task';
     const method = id ? 'PUT' : 'POST';
     await fetch(url, { method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload) });
     window.location.reload();
   }
 
-  async function finishTask(id) { if(confirm("Mark completed?")) { await fetch(`/finish_task/${id}`, { method: 'DELETE' }); window.location.reload(); } }
-  async function deleteTask(id) { if(confirm("Delete?")) { await fetch(`/delete_task/${id}`, { method: 'DELETE' }); window.location.reload(); } }
+  window.finishTask = async function(id) { await fetch(`/finish_task/${id}`, { method: 'DELETE' }); window.location.reload(); }
+  window.deleteTask = async function(id) { if(confirm("Delete?")) { await fetch(`/delete_task/${id}`, { method: 'DELETE' }); window.location.reload(); } }
 </script>
 {% endblock %}

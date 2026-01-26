@@ -21,9 +21,15 @@
         <a class="side-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}">
             <span class="nav-icon">📊</span> DASHBOARD
         </a>
+        
         <a class="side-link {% if request.endpoint == 'info_page' %}active{% endif %}" href="{{ url_for('info_page') }}">
             <span class="nav-icon">ℹ️</span> INFO
         </a>
+
+        <a class="side-link {% if request.endpoint == 'chat_page' %}active{% endif %}" href="{{ url_for('chat_page') }}">
+            <span class="nav-icon">🤖</span> CHAT
+        </a>
+
         <a class="side-link {% if request.endpoint == 'tasks' %}active{% endif %}" href="{{ url_for('tasks') }}">
             <span class="nav-icon">📝</span> TASKS
         </a>
@@ -68,18 +74,13 @@
   <script>
     const toggle = document.getElementById('theme-switch');
     const body = document.body;
-    
-    // Check Local Storage on page load to set correct theme
     if(localStorage.getItem('theme') === 'light'){
       body.classList.add('light-mode');
       if(toggle) toggle.checked = true;
     } else {
-      // Default to Dark Mode (matches your CSS logic)
       body.classList.remove('light-mode');
       if(toggle) toggle.checked = false;
     }
-
-    // Toggle Listener
     if(toggle){
       toggle.addEventListener('change', function() {
         if(this.checked) {
