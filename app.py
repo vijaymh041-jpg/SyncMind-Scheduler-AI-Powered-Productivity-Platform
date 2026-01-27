@@ -3,6 +3,7 @@ import random
 import smtplib
 import json
 import requests
+import dns.resolver
 from email.mime.text import MIMEText
 from functools import wraps
 from dotenv import load_dotenv
@@ -13,12 +14,16 @@ from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 import certifi
 
+# --- FIX FOR DNS TIMEOUT ERROR ---
+dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
+dns.resolver.default_resolver.nameservers = ['8.8.8.8']
+
 # Load environment variables
 load_dotenv()
 
 app = Flask(__name__)
 # Static key ensures you don't get logged out when the server restarts
-app.secret_key = os.urandom(24)
+app.secret_key = 'dev_testing_key_123'
 
 # ==============================================================================
 # 1. CONFIGURATION
@@ -27,8 +32,8 @@ user_uri = os.getenv("MONGO_URI")
 
 # --- AI CONFIGURATION (DIRECT REST API) ---
 GEMINI_API_KEY = os.getenv("GOOGLE_API_KEY")
-# CHANGED BACK TO 1.5-FLASH TO FIX QUOTA ERRORS (429)
-GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={GEMINI_API_KEY}"
+# USING 1.5-FLASH TO AVOID QUOTA ERRORS
+GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
 
 # Email Config
 mail_server = os.getenv("MAIL_SERVER", "smtp-relay.brevo.com") 
@@ -224,7 +229,6 @@ def tasks():
 def routines():
     user = session['user_email']
     routines = list(mongo.db.ROUTINES.find({'user': user}))
-    # Ensure priority exists
     for r in routines:
         if 'priority' not in r: r['priority'] = 'Medium'
     return render_template('routines.html', routines=routines, todays_count=len(routines), completed_count=0, pending_count=len(routines))
@@ -241,19 +245,29 @@ def plan():
 @app.route('/api/my_plans')
 @login_required
 def my_plans():
-    # Serves all events for Calendar Dots
+    # Serves all events for Calendar Dots (Includes Pending AND Completed tasks)
     user = session['user_email']
-    
-    # Get Plans
-    plans = list(mongo.db.PLANS.find({'user': user}))
     events = []
+    
+    # 1. Plans
+    plans = list(mongo.db.PLANS.find({'user': user}))
     for p in plans:
-        events.append({'title': p['title'], 'start': p['date'], 'color': '#2196f3'}) # Blue
+        if p.get('date'):
+            events.append({'title': p['title'], 'start': p['date'], 'color': '#2196f3'}) # Blue
         
-    # Get Tasks
-    tasks = list(mongo.db.TASKS.find({'user': user}))
-    for t in tasks:
-        events.append({'title': t['title'], 'start': t['deadline_date'], 'color': '#d32f2f'}) # Red
+    # 2. Pending Tasks
+    pending_tasks = list(mongo.db.TASKS.find({'user': user}))
+    for t in pending_tasks:
+        d_date = t.get('deadline_date') or t.get('date')
+        if d_date:
+            events.append({'title': t['title'], 'start': d_date, 'color': '#d32f2f'}) # Red
+            
+    # 3. Completed Tasks (FIX: Now included in Calendar)
+    completed_tasks = list(mongo.db.COMPLETED_TASKS.find({'user': user}))
+    for t in completed_tasks:
+        d_date = t.get('deadline_date') or t.get('date')
+        if d_date:
+            events.append({'title': t['title'] + ' (✓)', 'start': d_date, 'color': 'green'}) # Green for done
         
     return jsonify({'plans': events})
 
@@ -264,17 +278,25 @@ def day_details():
     user = session['user_email']
     date_str = request.args.get('date')
     
-    tasks = list(mongo.db.TASKS.find({'user': user, 'deadline_date': date_str}))
-    for t in tasks: t['_id'] = str(t['_id'])
+    # SEARCH USING BOTH FIELD NAMES ($or query) to handle legacy data
+    query = {
+        'user': user, 
+        '$or': [{'deadline_date': date_str}, {'date': date_str}]
+    }
+    
+    pending_tasks = list(mongo.db.TASKS.find(query))
+    completed_tasks = list(mongo.db.COMPLETED_TASKS.find(query))
+    
+    all_tasks = pending_tasks + completed_tasks
+    for t in all_tasks: t['_id'] = str(t['_id'])
     
     plans = list(mongo.db.PLANS.find({'user': user, 'date': date_str}))
     for p in plans: p['_id'] = str(p['_id'])
     
-    # Routines are daily, return all
     routines = list(mongo.db.ROUTINES.find({'user': user}))
     for r in routines: r['_id'] = str(r['_id'])
     
-    return jsonify({'tasks': tasks, 'plans': plans, 'routines': routines})
+    return jsonify({'tasks': all_tasks, 'plans': plans, 'routines': routines})
 
 @app.route('/api/ai_chat', methods=['POST'])
 @login_required
@@ -325,13 +347,33 @@ def ai_routine():
 @app.route('/add_task', methods=['POST'])
 @login_required
 def add_task():
-    mongo.db.TASKS.insert_one({**request.json, 'user': session['user_email'], 'status': 'pending', 'created_at': datetime.now()})
+    # FIX: Explicitly map 'date' from frontend to 'deadline_date'
+    data = request.json
+    mongo.db.TASKS.insert_one({
+        'user': session['user_email'], 
+        'title': data.get('title'), 
+        'description': data.get('description'), 
+        'priority': data.get('priority'), 
+        'deadline_date': data.get('date'),  # Explicitly save as deadline_date
+        'deadline_time': data.get('time'),
+        'status': 'pending', 
+        'created_at': datetime.now()
+    })
     return jsonify({'msg': 'Added'})
 
 @app.route('/edit_task/<id>', methods=['PUT'])
 @login_required
 def edit_task(id): 
-    mongo.db.TASKS.update_one({'_id': ObjectId(id)}, {'$set': request.json})
+    # FIX: Explicitly map fields for update
+    data = request.json
+    update_data = {
+        'title': data.get('title'),
+        'description': data.get('description'),
+        'priority': data.get('priority'),
+        'deadline_date': data.get('date'), 
+        'deadline_time': data.get('time')
+    }
+    mongo.db.TASKS.update_one({'_id': ObjectId(id)}, {'$set': update_data})
     return jsonify({'msg': 'Updated'})
 
 @app.route('/finish_task/<id>', methods=['DELETE'])

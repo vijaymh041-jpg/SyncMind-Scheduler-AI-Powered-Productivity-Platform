@@ -35,14 +35,12 @@
         center: 'title',
         right: 'dayGridMonth,timeGridWeek'
       },
-      // Fetch events (Tasks & Plans) to show dots on calendar
       events: function(fetchInfo, successCallback, failureCallback) {
         fetch('/api/my_plans')
           .then(response => response.json())
           .then(data => successCallback(data.plans))
           .catch(error => failureCallback(error));
       },
-      // Handle Date Click -> Show Modal
       dateClick: function(info) {
         openDayModal(info.dateStr);
       }
@@ -70,7 +68,9 @@
         if(data.tasks.length > 0) {
             html += '<ul style="padding-left:20px;">';
             data.tasks.forEach(t => {
-                html += `<li><strong>${t.title}</strong> <span style="font-size:0.8em; color:#d32f2f;">(${t.deadline_time})</span> <br><span style="font-size:0.85em; color:#666;">${t.description}</span></li>`;
+                let status = t.status === 'finished' ? ' (Done)' : '';
+                let color = t.status === 'finished' ? 'green' : '#d32f2f';
+                html += `<li><strong style="color:${color}">${t.title}${status}</strong> <br><span style="font-size:0.85em; color:#666;">${t.description}</span></li>`;
             });
             html += '</ul>';
         } else {
@@ -82,14 +82,14 @@
         if(data.plans.length > 0) {
             html += '<ul style="padding-left:20px;">';
             data.plans.forEach(p => {
-                html += `<li><strong>${p.title}</strong> <span style="font-size:0.8em; color:#2196f3;">(${p.time})</span> <br><span style="font-size:0.85em; color:#666;">${p.description}</span></li>`;
+                html += `<li><strong>${p.title}</strong> <span style="font-size:0.8em; color:#2196f3;">(${p.time})</span></li>`;
             });
             html += '</ul>';
         } else {
             html += '<p style="font-size:0.9rem; color:#888;">No plans set.</p>';
         }
 
-        // ROUTINES (Daily)
+        // ROUTINES
         html += '<h4 style="color:#ffa726; margin-top:15px; border-bottom:1px solid #eee;">DAILY ROUTINES</h4>';
         if(data.routines.length > 0) {
             html += '<ul style="padding-left:20px;">';
