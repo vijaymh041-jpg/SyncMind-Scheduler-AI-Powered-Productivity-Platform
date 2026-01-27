@@ -35,11 +35,49 @@ h1, h2, h3, h4, h5, h6 {
     letter-spacing: 0.5px; 
 }
 
-/* Force Login/Register Titles to be RED (Includes the new h1) */
-.login-card h1, .login-card h2 { color: var(--accent) !important; }
+/* Force Login/Register Titles to be RED inside card */
+.login-card h2 { color: var(--accent) !important; }
 
 /* =========================================
-   2. RED TASK BAR HEADER
+   2. MAIN TITLE (OUTSIDE BOX)
+   ========================================= */
+.app-main-title {
+    font-size: 75px !important;   /* CHANGED TO 75px */
+    color: #d32f2f !important;    /* Hardcoded RED to ensure it never changes */
+    margin-bottom: 20px;
+    text-align: center;
+    width: 100%;
+    margin-top: 0;
+    font-weight: 900;
+}
+
+body:not(.light-mode) .app-main-title {
+    color: #d32f2f !important;
+}
+
+/* =========================================
+   3. FOOTER CREDIT (CRAFTED BY)
+   ========================================= */
+.footer-credit {
+    margin-top: 40px;
+    text-align: center;
+    font-weight: 900;
+}
+
+.crafted-text { font-size: 17px; }
+.v-letter { font-size: 24px; color: var(--accent) !important; margin-left: 5px; }
+.rest-name { font-size: 20px; }
+
+/* Light Mode Footer Colors */
+body.light-mode .crafted-text { color: #555555 !important; } /* Grey */
+body.light-mode .rest-name { color: #000000 !important; } /* Black */
+
+/* Dark Mode Footer Colors */
+body:not(.light-mode) .crafted-text { color: #fdfbf7 !important; } /* Cream */
+body:not(.light-mode) .rest-name { color: #ffffff !important; } /* White */
+
+/* =========================================
+   4. RED TASK BAR HEADER
    ========================================= */
 .red-task-bar {
     background-color: var(--accent); 
@@ -50,7 +88,7 @@ h1, h2, h3, h4, h5, h6 {
 .red-task-bar .app-title { color: var(--text-white); margin: 0; font-size: 1.6rem; }
 
 /* =========================================
-   3. CLICKABLE RED ADD BUTTON
+   5. CLICKABLE RED ADD BUTTON
    ========================================= */
 .add-action-bar {
     background-color: var(--accent);
@@ -68,7 +106,7 @@ h1, h2, h3, h4, h5, h6 {
 .add-action-bar .action-text { font-size: 1.3rem; font-weight: 900; }
 
 /* =========================================
-   4. LAYOUT BLOCKS & STAT CARDS
+   6. LAYOUT BLOCKS & STAT CARDS
    ========================================= */
 .top-cards { display: flex; flex-direction: row; gap: 12px; width: 100%; margin-bottom: 20px; }
 
@@ -95,7 +133,7 @@ h1, h2, h3, h4, h5, h6 {
 .stats-col li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; font-size: 0.95rem; color: var(--text-grey); }
 
 /* =========================================
-   5. SIDEBAR & PICKERS
+   7. SIDEBAR & PICKERS
    ========================================= */
 .side-nav { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; }
 .side-link { 
@@ -118,7 +156,7 @@ h1, h2, h3, h4, h5, h6 {
 .picker-card h4 { font-size: 1rem; margin-bottom: 12px; border-bottom: 2px solid #eee; width: 100%; text-align: center; color: var(--accent); }
 
 /* =========================================
-   6. MODAL & INPUTS
+   8. MODAL & INPUTS
    ========================================= */
 .modal-content {
     max-height: 85vh !important;
@@ -143,7 +181,7 @@ input, select, textarea {
 .modal-content h3#modal-title { font-size: 1.4rem !important; margin-bottom: 15px !important; color: var(--accent) !important; } 
 
 /* =========================================
-   7. ITEM ROWS
+   9. ITEM ROWS
    ========================================= */
 .item-row {
     display: flex;
@@ -164,7 +202,7 @@ input, select, textarea {
 .border-low { border-left: 6px solid #66bb6a !important; }
 
 /* =========================================
-   8. AI FEATURES (THICK RED BORDER)
+   10. AI FEATURES (THICK RED BORDER)
    ========================================= */
 /* Dashboard Daily Insight Card & Chat Container */
 #ai-insight-card, 
@@ -204,7 +242,7 @@ input, select, textarea {
 }
 
 /* =========================================
-   9. DARK MODE OVERRIDES
+   11. DARK MODE OVERRIDES
    ========================================= */
 body:not(.light-mode) { 
     background-color: var(--bg-dark-black) !important; 
@@ -216,7 +254,7 @@ body:not(.light-mode) .stat-card-centered,
 body:not(.light-mode) .stats-col, 
 body:not(.light-mode) .side-link, 
 body:not(.light-mode) .card, 
-body:not(.light-mode) .picker-card,
+body:not(.light-mode) .picker-card, 
 body:not(.light-mode) .login-card,
 body:not(.light-mode) .item-row { 
     background-color: var(--bg-dark-grey) !important; 

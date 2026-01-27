@@ -64,8 +64,9 @@
         </label>
     </div>
 
+    <h1 class="app-main-title">ROUTINE HUB</h1>
+
     <div class="login-card stat-col">
-        <h1 style="color:#d32f2f; margin-bottom: 5px;">ROUTINE HUB</h1>
         <h2 style="color:#d32f2f; margin-bottom: 20px;">REGISTER</h2>
         
         <input type="text" id="name" placeholder="FULL NAME (MANDATORY)">
@@ -87,12 +88,15 @@
         <p style="margin-top: 15px;"><a href="/login" style="color:#d32f2f;">ALREADY HAVE ACCOUNT?</a></p>
     </div>
 
+    <div class="footer-credit">
+        <span class="crafted-text">Crafted by</span>
+        <span class="v-letter">V</span><span class="rest-name">IJAY M H</span>
+    </div>
+
     <script>
-        // Theme Logic
         const toggle = document.getElementById('theme-switch');
         const body = document.body;
         
-        // Load saved theme
         if(localStorage.getItem('theme') === 'dark'){
             body.classList.remove('light-mode');
             toggle.checked = false; 

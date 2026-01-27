@@ -30,10 +30,10 @@ app.secret_key = 'dev_testing_key_123'
 # ==============================================================================
 user_uri = os.getenv("MONGO_URI")
 
-# --- AI CONFIGURATION (DIRECT REST API) ---
+# --- AI CONFIGURATION (FROM .ENV + 2.5 FLASH) ---
 GEMINI_API_KEY = os.getenv("GOOGLE_API_KEY")
-# USING 1.5-FLASH TO AVOID QUOTA ERRORS
-GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
+# Switched to 2.5 Flash as requested
+GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 
 # Email Config
 mail_server = os.getenv("MAIL_SERVER", "smtp-relay.brevo.com") 
@@ -66,33 +66,35 @@ def get_today_str():
     return datetime.now().strftime('%Y-%m-%d')
 
 # ==============================================================================
-# AI HELPER FUNCTIONS (DIRECT REST API)
+# AI HELPER FUNCTIONS
 # ==============================================================================
 def ask_gemini_json(prompt):
     if not GEMINI_API_KEY: return None
     headers = {'Content-Type': 'application/json'}
+    params = {'key': GEMINI_API_KEY}
     payload = { "contents": [{ "parts": [{"text": prompt + " Respond strictly in JSON format. Do not use Markdown blocks."}] }] }
     try:
-        response = requests.post(GEMINI_API_URL, headers=headers, json=payload)
+        response = requests.post(GEMINI_API_URL, headers=headers, params=params, json=payload)
         if response.status_code != 200: 
-            print(f"AI Error: {response.text}")
+            print(f"AI API Error ({response.status_code}): {response.text}")
             return None
         text = response.json()['candidates'][0]['content']['parts'][0]['text']
         return json.loads(text.replace("```json", "").replace("```", "").strip())
     except Exception as e: 
-        print(f"AI JSON Exception: {e}")
+        print(f"AI Error: {e}")
         return None
 
 def ask_gemini_text(prompt):
-    if not GEMINI_API_KEY: return "AI Configuration Error."
+    if not GEMINI_API_KEY: return "AI Error: Configuration missing."
     headers = {'Content-Type': 'application/json'}
+    params = {'key': GEMINI_API_KEY}
     payload = { "contents": [{ "parts": [{"text": prompt}] }] }
     try:
-        response = requests.post(GEMINI_API_URL, headers=headers, json=payload)
+        response = requests.post(GEMINI_API_URL, headers=headers, params=params, json=payload)
         if response.status_code == 200:
             return response.json()['candidates'][0]['content']['parts'][0]['text']
-        return f"AI Error: {response.text}"
-    except Exception as e: return f"Connection Error: {str(e)}"
+        return f"AI Error ({response.status_code}): {response.text}"
+    except Exception as e: return f"AI Connection Error: {str(e)}"
 
 # ==============================================================================
 # AUTH & ROUTES
@@ -129,24 +131,20 @@ def send_otp_email(to_email, otp):
         return True, "Sent"
     except Exception as e: return False, str(e)
 
+# --- ROUTES ---
+
 @app.route('/login', methods=['GET', 'POST'])
 def login_page():
     if request.method == 'POST':
-        if request.is_json:
-            data = request.json
-            email = data.get('email')
-            password = data.get('password')
-        else:
-            email = request.form.get('email')
-            password = request.form.get('password')
-        
+        data = request.json if request.is_json else request.form
+        email = data.get('email')
+        password = data.get('password')
         user = mongo.db.USERS.find_one({'email': email})
         if user and check_password_hash(user['password'], password):
             session['user_email'] = email
             session['user_name'] = user['name']
             if request.is_json: return jsonify({'msg': 'Login Successful', 'redirect': '/'})
             else: return redirect(url_for('dashboard'))
-        
         if request.is_json: return jsonify({'msg': 'Invalid Credentials'}), 401
         else: return render_template('login.html', error="Invalid Credentials")
     return render_template('login.html')
@@ -168,25 +166,60 @@ def verify_register():
     data = request.json
     if session.get('otp') != data.get('otp'): return jsonify({'msg': 'Invalid OTP'}), 400
     hashed_pw = generate_password_hash(data['password'])
-    mongo.db.USERS.insert_one({
-        'name': data['name'], 
-        'email': data['email'], 
-        'password': hashed_pw, 
-        'created_at': datetime.now()
-    })
+    mongo.db.USERS.insert_one({'name': data['name'], 'email': data['email'], 'password': hashed_pw, 'created_at': datetime.now()})
     session.pop('otp', None)
     return jsonify({'msg': 'Registered'}), 200
 
+# --- FORGOT PASSWORD ROUTES (NEW) ---
+@app.route('/send_reset_otp', methods=['POST'])
+def send_reset_otp():
+    data = request.json
+    email = data.get('email')
+    # Check if user exists
+    user = mongo.db.USERS.find_one({'email': email})
+    if not user:
+        return jsonify({'msg': 'Email not registered'}), 400
+    
+    otp = str(random.randint(100000, 999999))
+    session['reset_otp'] = otp
+    session['reset_email'] = email
+    
+    success, err = send_otp_email(email, otp)
+    if success:
+        return jsonify({'msg': 'OTP Sent'}), 200
+    else:
+        return jsonify({'msg': f'Error sending email: {err}'}), 500
+
+@app.route('/reset_password_now', methods=['POST'])
+def reset_password_now():
+    data = request.json
+    otp = data.get('otp')
+    new_password = data.get('password')
+    
+    if session.get('reset_otp') != otp:
+        return jsonify({'msg': 'Invalid OTP'}), 400
+    
+    email = session.get('reset_email')
+    if not email:
+        return jsonify({'msg': 'Session expired. Try again.'}), 400
+        
+    hashed_pw = generate_password_hash(new_password)
+    mongo.db.USERS.update_one({'email': email}, {'$set': {'password': hashed_pw}})
+    
+    # Clear session
+    session.pop('reset_otp', None)
+    session.pop('reset_email', None)
+    
+    return jsonify({'msg': 'Password Updated'}), 200
+
 @app.route('/guest_login')
 def guest_login(): 
-    session['user_email'] = 'guest'
-    session['user_name'] = 'Guest'
+    session['user_email'] = 'guest_' + str(random.randint(1000,9999))
+    session['user_name'] = 'Guest User'
     return redirect(url_for('dashboard'))
 
 @app.route('/logout')
 def logout(): session.clear(); return redirect(url_for('login_page'))
-
-# --- MAIN PAGES ---
 
 @app.route('/')
 @login_required
@@ -195,100 +228,207 @@ def dashboard():
     tasks = list(mongo.db.TASKS.find({'user': user}).sort('priority', 1).limit(3))
     routines = list(mongo.db.ROUTINES.find({'user': user}).sort('start_time', 1).limit(3))
     plans = list(mongo.db.PLANS.find({'user': user}).sort('date', 1).limit(3))
-    
     p_cnt = mongo.db.TASKS.count_documents({'user': user, 'status': 'pending'})
     c_cnt = mongo.db.COMPLETED_TASKS.count_documents({'user': user}) + mongo.db.Routine_completed.count_documents({'user': user})
     c_today = mongo.db.TASKS.count_documents({'user': user, 'created_at': {'$gte': get_start_of_day()}})
-    
-    return render_template('dashboard.html', tasks=tasks, top_routines=routines, top_plans=plans, 
-                           total_pending=p_cnt, total_completed=c_cnt, created_today=c_today)
-
-@app.route('/info')
-@login_required
-def info_page():
-    return render_template('info.html', user_name=session.get('user_name'))
-
-@app.route('/chat')
-@login_required
-def chat_page():
-    return render_template('chat.html', user_name=session.get('user_name'))
+    return render_template('dashboard.html', tasks=tasks, top_routines=routines, top_plans=plans, total_pending=p_cnt, total_completed=c_cnt, created_today=c_today)
 
 @app.route('/tasks')
 @login_required
 def tasks():
     user = session['user_email']
     today = get_today_str()
-    pending = list(mongo.db.TASKS.find({'user': user, 'deadline_date': {'$gte': today}}))
-    completed = list(mongo.db.COMPLETED_TASKS.find({'user': user, 'deadline_date': {'$gte': today}}))
-    pending.sort(key=lambda x: x.get('deadline_time', '00:00'))
-    completed.sort(key=lambda x: x.get('deadline_time', '00:00'))
-    return render_template('tasks.html', tasks=pending+completed, todays_count=len(pending)+len(completed), completed_count=len(completed), pending_count=len(pending))
+    
+    # 1. Fetch ALL tasks to allow filtering in Python
+    raw_pending = list(mongo.db.TASKS.find({'user': user}))
+    raw_completed = list(mongo.db.COMPLETED_TASKS.find({'user': user}))
+    
+    visible_tasks = []
+    
+    # 2. Filter Logic: Show Today + Future (Hides Past Tasks)
+    for t in raw_pending:
+        t_date = t.get('deadline_date') or t.get('date')
+        if t_date and t_date >= today:
+            visible_tasks.append(t)
+            
+    for t in raw_completed:
+        t_date = t.get('deadline_date') or t.get('date')
+        if t_date and t_date >= today:
+            visible_tasks.append(t)
+            
+    visible_tasks.sort(key=lambda x: x.get('deadline_time', '00:00'))
+    
+    pending_count = sum(1 for t in visible_tasks if t.get('status') == 'pending')
+    completed_count = len(visible_tasks) - pending_count
+    
+    return render_template('tasks.html', tasks=visible_tasks, todays_count=len(visible_tasks), completed_count=completed_count, pending_count=pending_count)
+
+@app.route('/add_task', methods=['POST'])
+@login_required
+def add_task():
+    data = request.json
+    mongo.db.TASKS.insert_one({
+        'user': session['user_email'], 'title': data.get('title'), 'description': data.get('description'), 
+        'priority': data.get('priority'), 'deadline_date': data.get('date'), 'deadline_time': data.get('time'), 
+        'status': 'pending', 'created_at': datetime.now()
+    })
+    return jsonify({'msg': 'Added'}), 200
+
+@app.route('/edit_task/<id>', methods=['PUT'])
+@login_required
+def edit_task(id):
+    data = request.json
+    update_data = {
+        'title': data.get('title'), 'description': data.get('description'), 
+        'priority': data.get('priority'), 'deadline_date': data.get('date'), 'deadline_time': data.get('time')
+    }
+    mongo.db.TASKS.update_one({'_id': ObjectId(id)}, {'$set': update_data})
+    return jsonify({'msg': 'Updated'}), 200
+
+@app.route('/finish_task/<id>', methods=['DELETE'])
+@login_required
+def finish_task(id):
+    item = mongo.db.TASKS.find_one({'_id': ObjectId(id)})
+    if item:
+        item['status'] = 'finished'; mongo.db.COMPLETED_TASKS.insert_one(item); mongo.db.TASKS.delete_one({'_id': ObjectId(id)})
+    return jsonify({'msg': 'Moved'}), 200
+
+@app.route('/delete_task/<id>', methods=['DELETE'])
+@login_required
+def delete_task(id):
+    mongo.db.TASKS.delete_one({'_id': ObjectId(id)}); mongo.db.COMPLETED_TASKS.delete_one({'_id': ObjectId(id)})
+    return jsonify({'msg': 'Deleted'}), 200
 
 @app.route('/routines')
 @login_required
 def routines():
     user = session['user_email']
+    today = get_today_str()
     routines = list(mongo.db.ROUTINES.find({'user': user}))
+    
+    # 3. Logic to Reset Routines Automatically if day changed
     for r in routines:
-        if 'priority' not in r: r['priority'] = 'Medium'
-    return render_template('routines.html', routines=routines, todays_count=len(routines), completed_count=0, pending_count=len(routines))
+        if r.get('status') == 'finished' and r.get('last_completed_date') != today:
+            mongo.db.ROUTINES.update_one({'_id': r['_id']}, {'$set': {'status': 'pending'}})
+            r['status'] = 'pending'
+            
+    routines.sort(key=lambda x: (x.get('status') == 'finished', x.get('start_time', '00:00')))
+    pending = sum(1 for r in routines if r.get('status') != 'finished')
+    return render_template('routines.html', routines=routines, todays_count=len(routines), completed_count=len(routines)-pending, pending_count=pending)
+
+@app.route('/add_routine', methods=['POST'])
+@login_required
+def add_routine():
+    data = request.json
+    mongo.db.ROUTINES.insert_one({'user': session['user_email'], 'name': data.get('title'), 'description': data.get('description'), 'priority': data.get('priority'), 'start_time': data.get('start_time'), 'end_time': data.get('end_time'), 'status': 'pending'})
+    return jsonify({'msg': 'Added'}), 200
+
+@app.route('/edit_routine/<id>', methods=['PUT'])
+@login_required
+def edit_routine(id):
+    data = request.json
+    mongo.db.ROUTINES.update_one({'_id': ObjectId(id)}, {'$set': {'name': data.get('title'), 'description': data.get('description'), 'priority': data.get('priority'), 'start_time': data.get('start_time'), 'end_time': data.get('end_time')}})
+    return jsonify({'msg': 'Updated'}), 200
+
+@app.route('/finish_routine/<id>', methods=['POST'])
+@login_required
+def finish_routine(id):
+    mongo.db.ROUTINES.update_one({'_id': ObjectId(id)}, {'$set': {'status': 'finished', 'last_completed_date': get_today_str()}})
+    return jsonify({'msg': 'Finished'}), 200
+
+@app.route('/delete_routine/<id>', methods=['DELETE'])
+@login_required
+def delete_routine(id):
+    mongo.db.ROUTINES.delete_one({'_id': ObjectId(id)})
+    return jsonify({'msg': 'Deleted'}), 200
 
 @app.route('/plan')
 @login_required
 def plan():
     user = session['user_email']
-    plans = list(mongo.db.PLANS.find({'user': user, 'status': 'pending'}))
-    return render_template('plan.html', plans=plans, todays_count=len(plans), completed_count=0, pending_count=len(plans))
+    pending = list(mongo.db.PLANS.find({'user': user, 'status': 'pending'}))
+    done = list(mongo.db.Plan_completed.find({'user': user}))
+    return render_template('plan.html', plans=pending+done, todays_count=len(pending)+len(done), completed_count=len(done), pending_count=len(pending))
 
-# --- API ENDPOINTS (DATA & AI) ---
+@app.route('/add_plan', methods=['POST'])
+@login_required
+def add_plan():
+    data = request.json
+    mongo.db.PLANS.insert_one({'user': session['user_email'], 'title': data.get('title'), 'description': data.get('description'), 'priority': data.get('priority'), 'date': data.get('date'), 'time': data.get('time'), 'status': 'pending'})
+    return jsonify({'msg': 'Added'}), 200
+
+@app.route('/edit_plan/<id>', methods=['PUT'])
+@login_required
+def edit_plan(id):
+    mongo.db.PLANS.update_one({'_id': ObjectId(id)}, {'$set': request.json})
+    return jsonify({'msg': 'Updated'}), 200
+
+@app.route('/finish_plan/<id>', methods=['DELETE'])
+@login_required
+def finish_plan(id):
+    item = mongo.db.PLANS.find_one({'_id': ObjectId(id)})
+    if item:
+        item['status'] = 'finished'; mongo.db.Plan_completed.insert_one(item); mongo.db.PLANS.delete_one({'_id': ObjectId(id)})
+    return jsonify({'msg': 'Moved'}), 200
+
+@app.route('/delete_plan/<id>', methods=['DELETE'])
+@login_required
+def delete_plan(id):
+    mongo.db.PLANS.delete_one({'_id': ObjectId(id)}); mongo.db.Plan_completed.delete_one({'_id': ObjectId(id)})
+    return jsonify({'msg': 'Deleted'}), 200
+
+@app.route('/info')
+@login_required
+def info_page(): return render_template('info.html', user_name=session.get('user_name'))
+
+@app.route('/chat')
+@login_required
+def chat_page(): return render_template('chat.html', user_name=session.get('user_name'))
+
+@app.route('/email_setup')
+@login_required
+def email_setup(): return render_template('email_setup.html')
+
+# --- CALENDAR & AI APIs ---
 
 @app.route('/api/my_plans')
 @login_required
 def my_plans():
-    # Serves all events for Calendar Dots (Includes Pending AND Completed tasks)
     user = session['user_email']
     events = []
     
-    # 1. Plans
     plans = list(mongo.db.PLANS.find({'user': user}))
     for p in plans:
-        if p.get('date'):
-            events.append({'title': p['title'], 'start': p['date'], 'color': '#2196f3'}) # Blue
+        if p.get('date'): events.append({'title': p['title'], 'start': p['date'], 'color': '#2196f3'})
         
-    # 2. Pending Tasks
     pending_tasks = list(mongo.db.TASKS.find({'user': user}))
-    for t in pending_tasks:
-        d_date = t.get('deadline_date') or t.get('date')
-        if d_date:
-            events.append({'title': t['title'], 'start': d_date, 'color': '#d32f2f'}) # Red
-            
-    # 3. Completed Tasks (FIX: Now included in Calendar)
     completed_tasks = list(mongo.db.COMPLETED_TASKS.find({'user': user}))
-    for t in completed_tasks:
+    all_tasks = pending_tasks + completed_tasks
+    
+    for t in all_tasks:
         d_date = t.get('deadline_date') or t.get('date')
         if d_date:
-            events.append({'title': t['title'] + ' (✓)', 'start': d_date, 'color': 'green'}) # Green for done
-        
+            color = 'green' if t.get('status') == 'finished' else '#d32f2f'
+            events.append({'title': t['title'], 'start': d_date, 'color': color})
+            
     return jsonify({'plans': events})
 
 @app.route('/api/day_details')
 @login_required
 def day_details():
-    # Returns details for a specific clicked date
     user = session['user_email']
     date_str = request.args.get('date')
     
-    # SEARCH USING BOTH FIELD NAMES ($or query) to handle legacy data
-    query = {
-        'user': user, 
-        '$or': [{'deadline_date': date_str}, {'date': date_str}]
-    }
+    pending_tasks = list(mongo.db.TASKS.find({'user': user}))
+    completed_tasks = list(mongo.db.COMPLETED_TASKS.find({'user': user}))
+    all_raw_tasks = pending_tasks + completed_tasks
     
-    pending_tasks = list(mongo.db.TASKS.find(query))
-    completed_tasks = list(mongo.db.COMPLETED_TASKS.find(query))
-    
-    all_tasks = pending_tasks + completed_tasks
-    for t in all_tasks: t['_id'] = str(t['_id'])
+    filtered_tasks = []
+    for t in all_raw_tasks:
+        t_date = t.get('deadline_date') or t.get('date')
+        if t_date == date_str:
+            t['_id'] = str(t['_id'])
+            filtered_tasks.append(t)
     
     plans = list(mongo.db.PLANS.find({'user': user, 'date': date_str}))
     for p in plans: p['_id'] = str(p['_id'])
@@ -296,7 +436,7 @@ def day_details():
     routines = list(mongo.db.ROUTINES.find({'user': user}))
     for r in routines: r['_id'] = str(r['_id'])
     
-    return jsonify({'tasks': all_tasks, 'plans': plans, 'routines': routines})
+    return jsonify({'tasks': filtered_tasks, 'plans': plans, 'routines': routines})
 
 @app.route('/api/ai_chat', methods=['POST'])
 @login_required
@@ -306,7 +446,6 @@ def ai_chat():
     tasks = list(mongo.db.TASKS.find({'user': user}, {'_id': 0, 'title': 1, 'deadline_date': 1}))
     routines = list(mongo.db.ROUTINES.find({'user': user}, {'_id': 0, 'name': 1, 'start_time': 1}))
     plans = list(mongo.db.PLANS.find({'user': user}, {'_id': 0, 'title': 1, 'date': 1}))
-    
     prompt = f"User Data: Tasks={tasks}, Routines={routines}, Plans={plans}. Question: {user_query}. Answer simply."
     reply = ask_gemini_text(prompt)
     return jsonify({'reply': reply})
@@ -341,112 +480,6 @@ def ai_routine():
     data = ask_gemini_json(prompt)
     if data: return jsonify(data)
     return jsonify({'error': 'AI Parse Failed'}), 500
-
-# --- CRUD ENDPOINTS ---
-
-@app.route('/add_task', methods=['POST'])
-@login_required
-def add_task():
-    # FIX: Explicitly map 'date' from frontend to 'deadline_date'
-    data = request.json
-    mongo.db.TASKS.insert_one({
-        'user': session['user_email'], 
-        'title': data.get('title'), 
-        'description': data.get('description'), 
-        'priority': data.get('priority'), 
-        'deadline_date': data.get('date'),  # Explicitly save as deadline_date
-        'deadline_time': data.get('time'),
-        'status': 'pending', 
-        'created_at': datetime.now()
-    })
-    return jsonify({'msg': 'Added'})
-
-@app.route('/edit_task/<id>', methods=['PUT'])
-@login_required
-def edit_task(id): 
-    # FIX: Explicitly map fields for update
-    data = request.json
-    update_data = {
-        'title': data.get('title'),
-        'description': data.get('description'),
-        'priority': data.get('priority'),
-        'deadline_date': data.get('date'), 
-        'deadline_time': data.get('time')
-    }
-    mongo.db.TASKS.update_one({'_id': ObjectId(id)}, {'$set': update_data})
-    return jsonify({'msg': 'Updated'})
-
-@app.route('/finish_task/<id>', methods=['DELETE'])
-@login_required
-def finish_task(id):
-    item = mongo.db.TASKS.find_one({'_id': ObjectId(id)})
-    if item:
-        item['status'] = 'finished'; mongo.db.COMPLETED_TASKS.insert_one(item); mongo.db.TASKS.delete_one({'_id': ObjectId(id)})
-    return jsonify({'msg': 'Finished'})
-
-@app.route('/delete_task/<id>', methods=['DELETE'])
-@login_required
-def delete_task(id): 
-    mongo.db.TASKS.delete_one({'_id': ObjectId(id)})
-    mongo.db.COMPLETED_TASKS.delete_one({'_id': ObjectId(id)})
-    return jsonify({'msg': 'Deleted'})
-
-@app.route('/add_routine', methods=['POST'])
-@login_required
-def add_routine(): 
-    mongo.db.ROUTINES.insert_one({**request.json, 'user': session['user_email'], 'status': 'pending'})
-    return jsonify({'msg': 'Added'})
-
-@app.route('/edit_routine/<id>', methods=['PUT'])
-@login_required
-def edit_routine(id): 
-    mongo.db.ROUTINES.update_one({'_id': ObjectId(id)}, {'$set': request.json})
-    return jsonify({'msg': 'Updated'})
-
-@app.route('/finish_routine/<id>', methods=['POST'])
-@login_required
-def finish_routine(id): 
-    mongo.db.ROUTINES.update_one({'_id': ObjectId(id)}, {'$set': {'status': 'finished', 'last_completed_date': get_today_str()}})
-    return jsonify({'msg': 'Finished'})
-
-@app.route('/delete_routine/<id>', methods=['DELETE'])
-@login_required
-def delete_routine(id): 
-    mongo.db.ROUTINES.delete_one({'_id': ObjectId(id)})
-    return jsonify({'msg': 'Deleted'})
-
-@app.route('/add_plan', methods=['POST'])
-@login_required
-def add_plan(): 
-    mongo.db.PLANS.insert_one({**request.json, 'user': session['user_email'], 'status': 'pending'})
-    return jsonify({'msg': 'Added'})
-
-@app.route('/edit_plan/<id>', methods=['PUT'])
-@login_required
-def edit_plan(id): 
-    mongo.db.PLANS.update_one({'_id': ObjectId(id)}, {'$set': request.json})
-    return jsonify({'msg': 'Updated'})
-
-@app.route('/finish_plan/<id>', methods=['DELETE'])
-@login_required
-def finish_plan(id):
-    item = mongo.db.PLANS.find_one({'_id': ObjectId(id)})
-    if item: 
-        item['status'] = 'finished'
-        mongo.db.Plan_completed.insert_one(item)
-        mongo.db.PLANS.delete_one({'_id': ObjectId(id)})
-    return jsonify({'msg': 'Finished'})
-
-@app.route('/delete_plan/<id>', methods=['DELETE'])
-@login_required
-def delete_plan(id): 
-    mongo.db.PLANS.delete_one({'_id': ObjectId(id)})
-    mongo.db.Plan_completed.delete_one({'_id': ObjectId(id)})
-    return jsonify({'msg': 'Deleted'})
-
-@app.route('/email_setup')
-@login_required
-def email_setup(): return render_template('email_setup.html')
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
