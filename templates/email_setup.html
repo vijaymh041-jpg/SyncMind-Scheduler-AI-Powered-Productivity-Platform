@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Email Setup - Routine Hub</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  {% include 'includes/nav.html' %}
+  <main class="container">
+    <h1>Email Deliverability & Domain Setup</h1>
+    <p>This page lists recommended DNS records and steps to configure DKIM and SPF for Brevo (Sendinblue) so emails from Routine Hub are trusted.</p>
+
+    <h2>1) Verify your sending domain in Brevo</h2>
+    <ol>
+      <li>Log in to your Brevo dashboard.</li>
+      <li>Go to Settings → Senders & Domains → Add your sending domain.</li>
+      <li>Follow the verification flow to add the domain (example: <em>example.com</em>).</li>
+    </ol>
+
+    <h2>2) Add these DNS records at your DNS provider</h2>
+    <p>Replace <strong>_domainkey.example.com</strong> and values with the ones Brevo gives you. Below are sample record types:</p>
+    <ul>
+      <li><strong>SPF (TXT)</strong><br>
+        Host / Name: <code>@</code><br>
+        Type: <code>TXT</code><br>
+        Value: <code>v=spf1 include:spf.brevo.com ~all</code>
+      </li>
+      <li><strong>DKIM (CNAME)</strong><br>
+        Host / Name: value provided by Brevo (often starts with a selector like <code>sb._domainkey</code>)<br>
+        Type: <code>CNAME</code><br>
+        Value: value provided by Brevo (points to a Brevo DKIM host)
+      </li>
+      <li><strong>Return-Path / SPF alignment (optional)</strong><br>
+        Use Brevo's instructions if they provide a special return-path CNAME to align bounce handling.</li>
+    </ul>
+
+    <h2>3) Wait for DNS propagation</h2>
+    <p>DNS changes may take minutes to hours to propagate. Re-check domain verification in Brevo after propagation completes.</p>
+
+    <h2>4) Use verified sender</h2>
+    <p>Ensure the <code>SENDER_EMAIL</code> in your .env is an address at the verified domain (for example <code>no-reply@example.com</code>), so Brevo will accept your envelope sender.</p>
+
+    <h2>Troubleshooting</h2>
+    <ul>
+      <li>If Brevo reports the sender is invalid, confirm the exact email you used to authenticate (Brevo SMTP login) vs. the verified display sender. Use the SMTP login for auth and the verified sender as the envelope/mail-from.</li>
+      <li>Check Brevo activity logs for specific rejection reasons.</li>
+      <li>Contact Brevo support if records look correct but verification doesn't complete.</li>
+    </ul>
+  </main>
+</body>
+</html>

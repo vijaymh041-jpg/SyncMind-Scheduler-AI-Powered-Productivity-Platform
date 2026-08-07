@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LOGIN - ROUTINE HUB</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='custom_overrides.css') }}">
+    <style>
+        body { display: flex; justify-content: center; align-items: center; min-height: 100vh; flex-direction: column; padding: 20px; position: relative; }
+        .login-card { width: 100%; max-width: 400px; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); text-align: center; }
+        input { width: 100%; padding: 12px; margin: 8px 0; border-radius: 6px; border: 2px solid #ddd; font-weight: 900; }
+        .btn-main { width: 100%; padding: 15px; background: #d32f2f; color: white; border: none; border-radius: 6px; font-size: 1.1rem; cursor: pointer; margin-top: 15px; }
+        .btn-sec { width: 100%; padding: 10px; background: #555; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 5px; }
+        
+        /* --- SWITCH STYLES --- */
+        .theme-container {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider { background-color: #d32f2f; }
+        input:checked + .slider:before { transform: translateX(26px); }
+    </style>
+</head>
+<body class="light-mode">
+
+    <div class="theme-container">
+        <span>THEME</span>
+        <label class="switch">
+            <input type="checkbox" id="theme-switch">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <h1 class="app-main-title">ROUTINE HUB</h1>
+
+    <div class="login-card stat-col">
+        
+        <div id="login-ui">
+            <h2 style="color:#d32f2f; margin-bottom: 20px;">LOGIN</h2>
+            
+            {% with messages = get_flashed_messages(category_filter=["error"]) %}
+                {% if messages %}
+                    <div style="color: red; margin-bottom: 10px; font-weight: bold;">{{ messages[0] }}</div>
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST" action="/login">
+                <input type="email" name="email" placeholder="EMAIL ADDRESS" required>
+                <input type="password" name="password" placeholder="PASSWORD" required>
+                <button type="submit" class="btn-main">LOGIN</button>
+            </form>
+            
+            <p style="margin-top: 15px;">
+                <a href="/register" style="color:#d32f2f; font-weight: bold; font-size: 18px;">CREATE ACCOUNT</a>
+            </p>
+
+            <p style="margin-top: 10px;">
+                <a href="#" onclick="toggleForgot()" style="color:#555; text-decoration: underline; font-size: 0.75rem;">FORGOT PASSWORD?</a>
+            </p>
+
+            <p style="margin-top: 10px;">
+                <a href="/guest_login" style="color:#555; text-decoration: underline; font-size: 0.75rem;">CONTINUE AS GUEST</a>
+            </p>
+        </div>
+
+        <div id="forgot-ui" style="display:none;">
+            <h2 style="color:#d32f2f; margin-bottom: 20px;">RESET PASSWORD</h2>
+            
+            <div id="reset-step-1">
+                <p style="font-size:0.9rem; color:#666;">Enter your registered email to receive OTP.</p>
+                <input type="email" id="reset-email" placeholder="REGISTERED EMAIL">
+                <button id="btn-reset-otp" class="btn-main" onclick="sendResetOTP()">SEND OTP</button>
+            </div>
+
+            <div id="reset-step-2" style="display:none; margin-top:15px;">
+                <p style="font-size:0.9rem; color:green;">OTP Sent! Check your email.</p>
+                <input type="text" id="reset-otp" placeholder="ENTER OTP">
+                <input type="password" id="reset-pass" placeholder="NEW PASSWORD">
+                <input type="password" id="reset-confirm" placeholder="CONFIRM PASSWORD">
+                <button class="btn-main" onclick="confirmReset()">CHANGE PASSWORD</button>
+            </div>
+
+            <button onclick="toggleForgot()" style="background:none; border:none; color:#555; margin-top:15px; cursor:pointer; font-weight:bold; text-decoration:underline;">BACK TO LOGIN</button>
+        </div>
+
+    </div>
+
+    <div class="footer-credit">
+        <span class="crafted-text">Crafted by</span>
+        <span class="v-letter">V</span><span class="rest-name">IJAY M H</span>
+    </div>
+
+    <script>
+        // --- THEME TOGGLE ---
+        const toggle = document.getElementById('theme-switch');
+        const body = document.body;
+        
+        if(localStorage.getItem('theme') === 'dark'){
+            body.classList.remove('light-mode');
+            toggle.checked = false;
+        } else {
+            body.classList.add('light-mode');
+            toggle.checked = true;
+        }
+
+        toggle.addEventListener('change', function() {
+            if(this.checked) {
+                body.classList.add('light-mode');
+                localStorage.setItem('theme', 'light');
+            } else {
+                body.classList.remove('light-mode');
+                localStorage.setItem('theme', 'dark');
+            }
+        });
+
+        // --- FORGOT PASSWORD LOGIC ---
+        function toggleForgot() {
+            const loginUI = document.getElementById('login-ui');
+            const forgotUI = document.getElementById('forgot-ui');
+            if(loginUI.style.display === 'none') {
+                loginUI.style.display = 'block';
+                forgotUI.style.display = 'none';
+            } else {
+                loginUI.style.display = 'none';
+                forgotUI.style.display = 'block';
+                // Reset form state
+                document.getElementById('reset-step-1').style.display = 'block';
+                document.getElementById('reset-step-2').style.display = 'none';
+                document.getElementById('reset-email').value = '';
+            }
+        }
+
+        async function sendResetOTP() {
+            const email = document.getElementById('reset-email').value;
+            const btn = document.getElementById('btn-reset-otp');
+            
+            if(!email) return alert("Please enter your email.");
+            
+            const originalText = btn.innerText;
+            btn.innerText = "SENDING..."; btn.disabled = true;
+
+            try {
+                const res = await fetch('/send_reset_otp', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ email })
+                });
+                const data = await res.json();
+                
+                if(res.ok) {
+                    document.getElementById('reset-step-1').style.display = 'none';
+                    document.getElementById('reset-step-2').style.display = 'block';
+                } else {
+                    alert(data.msg);
+                    btn.innerText = originalText; btn.disabled = false;
+                }
+            } catch(e) {
+                alert("Network Error");
+                btn.innerText = originalText; btn.disabled = false;
+            }
+        }
+
+        async function confirmReset() {
+            const otp = document.getElementById('reset-otp').value;
+            const password = document.getElementById('reset-pass').value;
+            const confirm = document.getElementById('reset-confirm').value;
+
+            if(!otp || !password) return alert("All fields are required.");
+            if(password !== confirm) return alert("Passwords do not match.");
+
+            try {
+                const res = await fetch('/reset_password_now', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ otp, password })
+                });
+                const data = await res.json();
+                
+                if(res.ok) {
+                    alert("Password Changed Successfully! Please Login.");
+                    toggleForgot(); // Go back to login
+                } else {
+                    alert(data.msg);
+                }
+            } catch(e) { alert("Network Error"); }
+        }
+    </script>
+</body>
+</html>

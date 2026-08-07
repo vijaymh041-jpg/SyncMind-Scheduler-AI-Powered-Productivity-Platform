@@ -1,0 +1,89 @@
+{% extends 'layout.html' %}
+
+{% block title %}DASHBOARD{% endblock %}
+
+{% block top_cards %}
+  <div class="stat-card-centered" id="ai-insight-card" style="border-color: #87CEEB !important;">
+    <div class="stat-label" style="color: #87CEEB;">DAILY INSIGHT (AI)</div>
+    <div class="stat-number" id="ai-message" style="font-size: 1.1rem;">Loading...</div>
+  </div>
+
+  <div class="stat-card-centered">
+    <div class="stat-label">CREATED TODAY</div>
+    <div class="stat-number">{{ created_today }}</div>
+  </div>
+
+  <div class="stat-card-centered">
+    <div class="stat-label">COMPLETED</div>
+    <div class="stat-number">{{ total_completed }}</div>
+  </div>
+
+  <div class="stat-card-centered">
+    <div class="stat-label">PENDING</div>
+    <div class="stat-number">{{ total_pending }}</div>
+  </div>
+{% endblock %}
+
+{% block main %}
+  <div class="stats-row">
+    <div class="stats-col">
+      <h4 class="text-priority-high">TOP TASKS (PENDING)</h4>
+      <ul>
+        {% for t in tasks %}
+        <li>
+          <span>{{ t.title }}</span>
+          <span style="float:right; font-size:0.8rem; color:#888;">{{ t.deadline_date }}</span>
+        </li>
+        {% else %}
+        <li style="color:#aaa;">NO TASKS.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="stats-col">
+      <h4 class="text-priority-medium">TOP ROUTINES</h4>
+      <ul>
+        {% for r in top_routines %}
+        <li>
+          <span>{{ r.name }}</span>
+          <span style="float:right; font-size:0.8rem; color:#888;">{{ r.start_time }}</span>
+        </li>
+        {% else %}
+        <li style="color:#aaa;">NO ROUTINES.</li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="stats-col">
+      <h4 class="text-priority-low">TOP PLANS</h4>
+      <ul>
+        {% for p in top_plans %}
+        <li>
+          <span>{{ p.title }}</span>
+          <span style="float:right; font-size:0.8rem; color:#888;">{{ p.date }}</span>
+        </li>
+        {% else %}
+        <li style="color:#aaa;">NO PLANS.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", async () => {
+        const stats = { pending: "{{ total_pending }}", completed: "{{ total_completed }}" };
+        try {
+            const res = await fetch('/api/ai_insight', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(stats)
+            });
+            const data = await res.json();
+            document.getElementById('ai-message').innerText = data.message;
+        } catch(e) {
+            document.getElementById('ai-message').innerText = "Stay focused!";
+        }
+    });
+</script>
+{% endblock %}

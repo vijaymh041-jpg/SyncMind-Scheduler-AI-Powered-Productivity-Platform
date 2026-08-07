@@ -1,0 +1,23 @@
+# Environment and Secret Files
+.env
+*.env
+secrets.*
+config.json
+
+# Node & Frontend Build Artifacts
+node_modules/
+dist/
+build/
+.vite/
+
+# Python Virtual Environments & Cache
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Docker Volumes & Logs
+*.log
+npm-debug.log*
+.DS_Store

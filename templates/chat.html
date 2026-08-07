@@ -1,0 +1,68 @@
+{% extends 'layout.html' %}
+
+{% block title %}CHAT WITH AI{% endblock %}
+
+{% block main %}
+  <div class="stats-col" style="text-align:center; min-height: 80vh; display: flex; flex-direction: column; align-items: center;">
+    
+    <h3 style="margin-bottom:20px; color:#d32f2f;">ASK YOUR SCHEDULE</h3>
+
+    <div class="chat-container">
+        <div id="chat-history" class="chat-history">
+            <div class="chat-bubble chat-ai">Hello {{ user_name }}! I know your entire schedule. Ask me anything like "Am I free tonight?"</div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chat-input" placeholder="Ask about your schedule..." style="flex:1; border: 2px solid #87CEEB !important; border-radius: 6px;">
+            <button class="btn-ai" onclick="sendMessage()" style="padding: 0 20px;">SEND</button>
+        </div>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    async function sendMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value;
+        if(!text) return;
+
+        addBubble(text, 'chat-user');
+        input.value = '';
+
+        // Show loading
+        const loadingId = 'loading-' + Date.now();
+        addBubble('...', 'chat-ai', loadingId);
+
+        try {
+            const res = await fetch('/api/ai_chat', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ query: text })
+            });
+            const data = await res.json();
+            
+            // Remove loading and show reply
+            const loadEl = document.getElementById(loadingId);
+            if(loadEl) loadEl.remove();
+            addBubble(data.reply, 'chat-ai');
+        } catch(e) {
+            const loadEl = document.getElementById(loadingId);
+            if(loadEl) loadEl.remove();
+            addBubble("AI Error.", 'chat-ai');
+        }
+    }
+
+    function addBubble(text, className, id=null) {
+        const history = document.getElementById('chat-history');
+        const div = document.createElement('div');
+        div.className = `chat-bubble ${className}`;
+        if(id) div.id = id;
+        div.innerText = text;
+        history.appendChild(div);
+        history.scrollTop = history.scrollHeight;
+    }
+    
+    document.getElementById('chat-input').addEventListener('keypress', (e) => {
+        if(e.key === 'Enter') sendMessage();
+    });
+</script>
+{% endblock %}
