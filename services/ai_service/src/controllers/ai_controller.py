@@ -1,59 +1,88 @@
 from flask import Blueprint, request, jsonify
-import requests
-import json
+from functools import wraps
+import jwt
 import os
-from src.db import mongo
-from src.middleware.auth_middleware import token_required
+import google.generativeai as genai
 
-ai_bp = Blueprint('ai', __name__)
-GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+ai_bp = Blueprint('ai_bp', __name__)
 
-def ask_gemini_json(prompt):
-    api_key = os.getenv("GOOGLE_API_KEY")
-    if not api_key: return None
-    headers = {'Content-Type': 'application/json'}
-    payload = { "contents": [{ "parts": [{"text": prompt + " Respond strictly in JSON format. Do not use Markdown blocks."}] }] }
-    try:
-        response = requests.post(f"{GEMINI_API_URL}?key={api_key}", headers=headers, json=payload)
-        if response.status_code != 200: return None
-        text = response.json()['candidates'][0]['content']['parts'][0]['text']
-        return json.loads(text.replace("```json", "").replace("```", "").strip())
-    except Exception as e:
-        print(f"AI Error: {e}")
-        return None
+JWT_SECRET = os.getenv('JWT_SECRET', 'super-secret-key')
+GEMINI_API_KEY = os.getenv('GEMINI_API_KEY')
 
-def ask_gemini_text(prompt):
-    api_key = os.getenv("GOOGLE_API_KEY")
-    if not api_key: return "AI Error: Configuration missing."
-    headers = {'Content-Type': 'application/json'}
-    payload = { "contents": [{ "parts": [{"text": prompt}] }] }
-    try:
-        response = requests.post(f"{GEMINI_API_URL}?key={api_key}", headers=headers, json=payload)
-        if response.status_code == 200:
-            return response.json()['candidates'][0]['content']['parts'][0]['text']
-        return f"AI Error: {response.text}"
-    except Exception as e: 
-        return f"AI Connection Error: {str(e)}"
+if GEMINI_API_KEY:
+    genai.configure(api_key=GEMINI_API_KEY)
+    model = genai.GenerativeModel('gemini-pro')
+else:
+    model = None
+
+# FIX: Lazy-load the database to prevent Circular Import crashes
+def get_db():
+    from app import mongo
+    return mongo.db
+
+def token_required(f):
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        token = None
+        if 'Authorization' in request.headers:
+            token = request.headers['Authorization'].split(" ")[1]
+        if not token:
+            return jsonify({'error': 'Token is missing!'}), 401
+        try:
+            data = jwt.decode(token, JWT_SECRET, algorithms=["HS256"])
+            current_user_email = data['email']
+        except:
+            return jsonify({'error': 'Token is invalid!'}), 401
+        return f(current_user_email, *args, **kwargs)
+    return decorated
 
 @ai_bp.route('/chat', methods=['POST'])
 @token_required
-def ai_chat(current_user_email):
-    user_query = request.json.get('query')
-    tasks = list(mongo.db.TASKS.find({'user': current_user_email}, {'_id': 0, 'title': 1, 'deadline_date': 1}))
-    routines = list(mongo.db.ROUTINES.find({'user': current_user_email}, {'_id': 0, 'name': 1, 'start_time': 1}))
+def chat(current_user_email):
+    if not model:
+        return jsonify({'error': 'Gemini API key is missing from .env configuration.'}), 500
+        
+    data = request.json
+    user_query = data.get('query')
     
-    prompt = f"User Data: Tasks={tasks}, Routines={routines}. Question: {user_query}. Answer simply."
-    reply = ask_gemini_text(prompt)
-    return jsonify({'reply': reply})
+    if not user_query:
+        return jsonify({'error': 'Query is required'}), 400
 
-@ai_bp.route('/parse', methods=['POST'])
-@token_required
-def ai_parse(current_user_email):
-    text = request.json.get('text')
-    prompt = f"""
-    Parse this task: "{text}".
-    Return strictly JSON: {{ "title": "...", "description": "...", "priority": "High/Medium/Low", "date": "YYYY-MM-DD", "time": "HH:MM" }}
-    """
-    data = ask_gemini_json(prompt)
-    if data: return jsonify(data)
-    return jsonify({'error': 'AI Parse Failed'}), 500
+    try:
+        db = get_db()
+        tasks = list(db.TASKS.find({'user': current_user_email}, {'_id': 0, 'user': 0}))
+        routines = list(db.ROUTINES.find({'user': current_user_email}, {'_id': 0, 'user': 0}))
+        plans = list(db.PLANS.find({'user': current_user_email}, {'_id': 0, 'user': 0}))
+        
+        db_context = "--- USER DATABASE CONTEXT ---\n"
+        
+        db_context += "TASKS:\n"
+        for t in tasks:
+            status = "Completed" if t.get('completed') else "Pending"
+            db_context += f"- {t.get('title')} (Priority: {t.get('priority')}, Due: {t.get('deadline_date')} at {t.get('deadline_time')}) [{status}]\n"
+            
+        db_context += "\nROUTINES:\n"
+        for r in routines:
+            status = "Completed" if r.get('completed') else "Pending"
+            db_context += f"- {r.get('name')} (Frequency: {r.get('frequency')}, Time: {r.get('time')}) [{status}]\n"
+            
+        db_context += "\nPLANS:\n"
+        for p in plans:
+            status = "Completed" if p.get('completed') else "Pending"
+            db_context += f"- {p.get('title')} (Target: {p.get('milestone_date')}) [{status}]\n"
+            
+        system_prompt = (
+            "You are SyncMind, an elite AI productivity assistant. "
+            "You have direct access to the user's schedule (provided below). "
+            "When answering their query, use their database context to give highly specific, actionable advice. "
+            "Do not invent tasks that are not in their database. Keep your answers concise, professional, and neatly formatted.\n\n"
+        )
+        
+        full_prompt = f"{system_prompt}{db_context}\n\nUSER QUERY: {user_query}"
+        
+        response = model.generate_content(full_prompt)
+        
+        return jsonify({'reply': response.text}), 200
+        
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500

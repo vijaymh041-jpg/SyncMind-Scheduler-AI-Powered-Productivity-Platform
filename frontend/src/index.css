@@ -1,37 +1,96 @@
 :root {
-  --bg-main: #f8fafc;
-  --sidebar-bg: #0f172a;
-  --sidebar-hover: #1e293b;
-  --sidebar-active: #334155;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --danger: #ef4444;
-  --danger-hover: #dc2626;
-  --success: #10b981;
-  --text-main: #1e293b;
-  --text-muted: #64748b;
+  /* --- Light Theme (Default) --- */
+  --bg-main: #f9fafb;
   --card-bg: #ffffff;
-  --border-color: #e2e8f0;
+  --text-main: #000000;
+  --text-muted: #4b5563;
+  --primary: #dc2626; /* Deep Red */
+  --primary-hover: #b91c1c;
+  --border-color: #e5e7eb;
+  
+  /* Sidebar is always Black for contrast */
+  --sidebar-bg: #000000; 
+  --sidebar-text: #ffffff;
+  --sidebar-hover: #1a1a1a;
+  --sidebar-active: #dc2626; /* Red */
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
+[data-theme='dark'] {
+  /* --- Dark Theme --- */
+  --bg-main: #121212;
+  --card-bg: #1e1e1e;
+  --text-main: #ffffff;
+  --text-muted: #9ca3af;
+  --primary: #ef4444; /* Brighter Red for dark mode */
+  --primary-hover: #dc2626;
+  --border-color: #333333;
+  
+  --sidebar-bg: #000000;
+  --sidebar-text: #ffffff;
+  --sidebar-hover: #1a1a1a;
+  --sidebar-active: #ef4444;
 }
 
-#root {
-  width: 100%;
-  height: 100vh;
-  display: block !important;
-}
-
+/* Base Resets & Smooth Transitions */
+* { box-sizing: border-box; margin: 0; padding: 0; }
 body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-family: 'Inter', system-ui, sans-serif;
   background-color: var(--bg-main);
   color: var(--text-main);
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
+#root { width: 100%; height: 100vh; display: block !important; }
+
+/* =========================================
+   AUTH PAGES (LOGIN / REGISTER)
+   ========================================= */
+.auth-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--bg-main);
+  padding: 20px;
+}
+
+.auth-card {
+  background-color: var(--card-bg);
+  padding: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2);
+  width: 100%;
+  max-width: 500px;
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.auth-card h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 25px;
+  color: var(--text-main);
+  line-height: 1.4;
+}
+
+.auth-card p {
+  color: var(--text-muted);
+  margin-top: 15px;
+  font-size: 0.95rem;
+}
+
+.crafted-by {
+  margin-top: 30px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* =========================================
+   DASHBOARD LAYOUT
+   ========================================= */
 .dashboard-layout {
   display: flex;
   height: 100vh;
@@ -43,10 +102,10 @@ body {
 .sidebar {
   width: 260px;
   background-color: var(--sidebar-bg);
-  color: #ffffff;
+  color: var(--sidebar-text);
   display: flex;
   flex-direction: column;
-  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.05);
+  box-shadow: 4px 0 10px rgba(0, 0, 0, 0.2);
 }
 
 .sidebar-brand {
@@ -88,9 +147,9 @@ body {
 }
 
 .nav-btn.active {
-  background-color: var(--sidebar-active);
+  background-color: var(--sidebar-hover);
   color: #ffffff;
-  border-left-color: var(--primary);
+  border-left-color: var(--sidebar-active);
 }
 
 .logout-btn {
@@ -106,7 +165,7 @@ body {
 }
 
 .logout-btn:hover {
-  background-color: var(--danger);
+  background-color: var(--primary);
   color: white;
 }
 
@@ -115,6 +174,7 @@ body {
   flex: 1;
   overflow-y: auto;
   padding: 40px;
+  background-color: var(--bg-main);
 }
 
 .header-row {
@@ -129,13 +189,15 @@ body {
   font-weight: 700;
 }
 
-/* Cards & Widgets */
+/* =========================================
+   CARDS, STATS & WIDGETS
+   ========================================= */
 .card {
   background-color: var(--card-bg);
   padding: 24px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
   margin-bottom: 24px;
 }
 
@@ -147,11 +209,11 @@ body {
 }
 
 .stat-card {
-  background: white;
+  background: var(--card-bg);
   padding: 20px;
   border-radius: 12px;
   border: 1px solid var(--border-color);
-  box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
 }
 
 .stat-card h4 {
@@ -168,12 +230,11 @@ body {
   color: var(--text-main);
 }
 
-/* Forms & Inputs */
-.form-group {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
+/* =========================================
+   FORMS, INPUTS & BUTTONS
+   ========================================= */
+.form-group { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;}
+.auth-card .form-group { flex-direction: column; }
 
 input, select {
   padding: 12px 16px;
@@ -183,14 +244,17 @@ input, select {
   outline: none;
   flex: 1;
   min-width: 180px;
-  background-color: #fff;
+  background-color: var(--card-bg);
+  color: var(--text-main);
   transition: all 0.2s;
 }
 
 input:focus, select:focus {
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15);
 }
+
+button { font-family: inherit; }
 
 .btn-primary {
   background-color: var(--primary);
@@ -203,13 +267,11 @@ input:focus, select:focus {
   transition: background-color 0.2s;
 }
 
-.btn-primary:hover {
-  background-color: var(--primary-hover);
-}
+.btn-primary:hover { background-color: var(--primary-hover); }
 
 .btn-danger {
-  background-color: #fee2e2;
-  color: var(--danger);
+  background-color: rgba(239, 68, 68, 0.1);
+  color: var(--primary);
   border: none;
   padding: 8px 14px;
   border-radius: 6px;
@@ -219,11 +281,34 @@ input:focus, select:focus {
 }
 
 .btn-danger:hover {
-  background-color: var(--danger);
+  background-color: var(--primary);
   color: white;
 }
 
-/* Lists */
+/* Theme Toggle Button (For Auth Pages) */
+.theme-toggle-btn {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background-color: var(--card-bg);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  padding: 10px 15px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-weight: bold;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  transition: all 0.2s;
+  z-index: 1000;
+}
+.theme-toggle-btn:hover { border-color: var(--primary); }
+
+a { color: var(--primary); text-decoration: none; font-weight: 600; }
+a:hover { text-decoration: underline; }
+
+/* =========================================
+   LISTS & CALENDAR
+   ========================================= */
 .item-list {
   list-style: none;
   display: flex;
@@ -238,14 +323,14 @@ input:focus, select:focus {
   padding: 18px 20px;
   border: 1px solid var(--border-color);
   border-radius: 10px;
-  background-color: white;
+  background-color: var(--card-bg);
   box-shadow: 0 1px 2px rgba(0,0,0,0.02);
   transition: transform 0.15s ease;
 }
 
 .item-row:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
 }
 
 .badge {
@@ -256,13 +341,11 @@ input:focus, select:focus {
   font-weight: 600;
   display: inline-block;
 }
-.badge.High { background-color: #fee2e2; color: #991b1b; }
-.badge.Medium { background-color: #fef3c7; color: #92400e; }
-.badge.Low { background-color: #d1fae5; color: #065f46; }
-.badge.Daily { background-color: #e0f2fe; color: #0369a1; }
-.badge.Weekly { background-color: #fae8ff; color: #86198f; }
+.badge.High { background-color: rgba(220, 38, 38, 0.1); color: #dc2626; border: 1px solid #dc2626; }
+.badge.Medium { background-color: rgba(245, 158, 11, 0.1); color: #d97706; border: 1px solid #d97706;}
+.badge.Low { background-color: rgba(16, 185, 129, 0.1); color: #059669; border: 1px solid #059669;}
 
-/* Calendar Grid View Styling */
+/* Calendar Grid */
 .calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -271,7 +354,7 @@ input:focus, select:focus {
 }
 
 .calendar-day-box {
-  background: white;
+  background: var(--card-bg);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   min-height: 110px;
@@ -285,20 +368,50 @@ input:focus, select:focus {
   font-size: 0.9rem;
   color: var(--text-muted);
   margin-bottom: 8px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--border-color);
   padding-bottom: 4px;
 }
 
 .calendar-item-chip {
   font-size: 0.7rem;
-  padding: 3px 6px;
+  padding: 4px 6px;
   border-radius: 4px;
   margin-bottom: 4px;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  color: #ffffff;
 }
-.chip-task { background-color: #eff6ff; color: #1d4ed8; border-left: 3px solid #3b82f6; }
-.chip-routine { background-color: #f0fdf4; color: #15803d; border-left: 3px solid #22c55e; }
-.chip-plan { background-color: #fef3c7; color: #b45309; border-left: 3px solid #f59e0b; }
+.chip-task { background-color: var(--primary); }
+.chip-routine { background-color: #3b82f6; }
+.chip-plan { background-color: #8b5cf6; }
+
+/* =========================================
+   ADVANCED DATE & TIME PICKERS
+   ========================================= */
+input[type="date"], input[type="time"] {
+  font-weight: 800;
+  color: var(--text-main);
+  background-color: var(--card-bg);
+  border: 2px solid var(--text-main);
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: all 0.3s ease;
+}
+
+input[type="date"]:focus, input[type="time"]:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.2);
+  color: var(--primary);
+}
+
+/* Style the dropdown calendar/clock icons */
+::-webkit-calendar-picker-indicator {
+  background-color: var(--primary);
+  padding: 8px;
+  cursor: pointer;
+  border-radius: 6px;
+  filter: invert(1);
+}
