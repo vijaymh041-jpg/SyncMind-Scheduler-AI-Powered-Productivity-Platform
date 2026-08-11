@@ -13,6 +13,8 @@ services:
 
   auth_service:
     build: ./services/auth_service
+    env_file:
+      - .env
     environment:
       - MONGO_URI=${MONGO_URI}
       - JWT_SECRET=${JWT_SECRET}
@@ -28,6 +30,8 @@ services:
 
   task_service:
     build: ./services/task_service
+    env_file:
+      - .env
     environment:
       - MONGO_URI=${MONGO_URI}
       - JWT_SECRET=${JWT_SECRET}
@@ -38,6 +42,8 @@ services:
   
   ai_service:
     build: ./services/ai_service
+    env_file:
+      - .env
     environment:
       - MONGO_URI=${MONGO_URI}
       - JWT_SECRET=${JWT_SECRET}

@@ -46,6 +46,7 @@ def add_task(current_user_email):
         'priority': data.get('priority'),
         'deadline_date': data.get('date'),
         'deadline_time': data.get('time'),
+        'note': data.get('note', ''),
         'completed': False
     })
     return jsonify({'message': 'Task added'}), 201
@@ -82,6 +83,7 @@ def add_routine(current_user_email):
         'name': data.get('name'),
         'frequency': data.get('frequency'),
         'time': data.get('time'),
+        'note': data.get('note', ''),
         'completed': False
     })
     return jsonify({'message': 'Routine added'}), 201
@@ -117,6 +119,7 @@ def add_plan(current_user_email):
         'user': current_user_email,
         'title': data.get('title'),
         'milestone_date': data.get('milestone_date'),
+        'note': data.get('note', ''),
         'completed': False
     })
     return jsonify({'message': 'Plan added'}), 201

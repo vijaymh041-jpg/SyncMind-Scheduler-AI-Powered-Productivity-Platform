@@ -15,11 +15,11 @@ export default function Dashboard() {
     const [routines, setRoutines] = useState([]);
     const [plans, setPlans] = useState([]);
 
-    const [taskData, setTaskData] = useState({ title: '', priority: 'Medium', date: '', time: '' });
-    const [routineData, setRoutineData] = useState({ name: '', frequency: 'Daily', time: '' });
-    const [planData, setPlanData] = useState({ title: '', milestone_date: '' });
+    // Updated states to include the 'note' field
+    const [taskData, setTaskData] = useState({ title: '', priority: 'Medium', date: '', time: '', note: '' });
+    const [routineData, setRoutineData] = useState({ name: '', frequency: 'Daily', time: '', note: '' });
+    const [planData, setPlanData] = useState({ title: '', milestone_date: '', note: '' });
 
-    // --- Live Clock ---
     useEffect(() => {
         const timer = setInterval(() => setCurrentTime(new Date()), 1000);
         return () => clearInterval(timer);
@@ -30,7 +30,6 @@ export default function Dashboard() {
         hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
 
-    // Time calculations for restrictions
     const localTodayStr = new Date(currentTime.getTime() - currentTime.getTimezoneOffset() * 60000).toISOString().split('T')[0];
     const currentHour = currentTime.getHours().toString().padStart(2, '0');
     const currentMin = currentTime.getMinutes().toString().padStart(2, '0');
@@ -56,7 +55,6 @@ export default function Dashboard() {
 
     useEffect(() => { loadAllData(); }, []);
 
-    // --- PATCHED: Form Handlers with Error Catching ---
     const handleAddTask = async (e) => {
         e.preventDefault();
         if (taskData.date === localTodayStr && taskData.time < localTimeStr) {
@@ -65,7 +63,7 @@ export default function Dashboard() {
         }
         try {
             await fetchAPI('/api/tasks/add', { method: 'POST', body: JSON.stringify(taskData) });
-            setTaskData({ title: '', priority: 'Medium', date: '', time: '' });
+            setTaskData({ title: '', priority: 'Medium', date: '', time: '', note: '' });
             loadAllData();
         } catch (err) {
             alert(`Failed to add task: ${err.message}`);
@@ -76,7 +74,7 @@ export default function Dashboard() {
         e.preventDefault();
         try {
             await fetchAPI('/api/tasks/routines/add', { method: 'POST', body: JSON.stringify(routineData) });
-            setRoutineData({ name: '', frequency: 'Daily', time: '' });
+            setRoutineData({ name: '', frequency: 'Daily', time: '', note: '' });
             loadAllData();
         } catch (err) {
             alert(`Failed to add routine: ${err.message}`);
@@ -87,7 +85,7 @@ export default function Dashboard() {
         e.preventDefault();
         try {
             await fetchAPI('/api/tasks/plans/add', { method: 'POST', body: JSON.stringify(planData) });
-            setPlanData({ title: '', milestone_date: '' });
+            setPlanData({ title: '', milestone_date: '', note: '' });
             loadAllData();
         } catch (err) {
             alert(`Failed to add plan: ${err.message}`);
@@ -159,11 +157,12 @@ export default function Dashboard() {
                                 <ul className="item-list">
                                     {tasks.map(task => (
                                         <li key={task._id} className="item-row" style={{ opacity: task.completed ? 0.6 : 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                                                <input type="checkbox" checked={task.completed || false} onChange={() => toggleItem('task', task._id)} style={{ width: '20px', height: '20px', cursor: 'pointer' }} />
+                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '15px' }}>
+                                                <input type="checkbox" checked={task.completed || false} onChange={() => toggleItem('task', task._id)} style={{ width: '20px', height: '20px', cursor: 'pointer', marginTop: '3px' }} />
                                                 <div style={{ textDecoration: task.completed ? 'line-through' : 'none' }}>
                                                     <strong>{task.title}</strong> <span className={`badge ${task.priority}`}>{task.priority}</span>
-                                                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>Due: {task.deadline_date}</div>
+                                                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>Due: {task.deadline_date} {task.deadline_time && `at ${task.deadline_time}`}</div>
+                                                    {task.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {task.note}</div>}
                                                 </div>
                                             </div>
                                             <button onClick={() => deleteItem('task', task._id)} className="btn-danger">Delete</button>
@@ -179,10 +178,11 @@ export default function Dashboard() {
                                 <ul className="item-list">
                                     {routines.map(routine => (
                                         <li key={routine._id} className="item-row" style={{ opacity: routine.completed ? 0.6 : 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                                                <input type="checkbox" checked={routine.completed || false} onChange={() => toggleItem('routine', routine._id)} style={{ width: '20px', height: '20px', cursor: 'pointer' }} />
+                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '15px' }}>
+                                                <input type="checkbox" checked={routine.completed || false} onChange={() => toggleItem('routine', routine._id)} style={{ width: '20px', height: '20px', cursor: 'pointer', marginTop: '3px' }} />
                                                 <div style={{ textDecoration: routine.completed ? 'line-through' : 'none' }}>
                                                     <strong>{routine.name}</strong> <span className={`badge ${routine.frequency}`}>{routine.frequency}</span>
+                                                    {routine.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {routine.note}</div>}
                                                 </div>
                                             </div>
                                             <button onClick={() => deleteItem('routine', routine._id)} className="btn-danger">Delete</button>
@@ -198,11 +198,12 @@ export default function Dashboard() {
                                 <ul className="item-list">
                                     {plans.map(plan => (
                                         <li key={plan._id} className="item-row" style={{ opacity: plan.completed ? 0.6 : 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-                                                <input type="checkbox" checked={plan.completed || false} onChange={() => toggleItem('plan', plan._id)} style={{ width: '20px', height: '20px', cursor: 'pointer' }} />
+                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '15px' }}>
+                                                <input type="checkbox" checked={plan.completed || false} onChange={() => toggleItem('plan', plan._id)} style={{ width: '20px', height: '20px', cursor: 'pointer', marginTop: '3px' }} />
                                                 <div style={{ textDecoration: plan.completed ? 'line-through' : 'none' }}>
                                                     <strong>{plan.title}</strong>
                                                     <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>Target: {plan.milestone_date}</div>
+                                                    {plan.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {plan.note}</div>}
                                                 </div>
                                             </div>
                                             <button onClick={() => deleteItem('plan', plan._id)} className="btn-danger">Delete</button>
@@ -220,15 +221,20 @@ export default function Dashboard() {
                         <div className="card">
                             <h3 style={{ marginBottom: '15px' }}>Add New Task</h3>
                             <form onSubmit={handleAddTask} className="form-group">
-                                <input type="text" value={taskData.title} onChange={e => setTaskData({...taskData, title: e.target.value})} placeholder="Task Title" required />
-                                <select value={taskData.priority} onChange={e => setTaskData({...taskData, priority: e.target.value})}>
-                                    <option value="High">High</option>
-                                    <option value="Medium">Medium</option>
-                                    <option value="Low">Low</option>
-                                </select>
-                                <input type="date" value={taskData.date} min={localTodayStr} onChange={e => setTaskData({...taskData, date: e.target.value})} required />
-                                <input type="time" value={taskData.time} min={taskData.date === localTodayStr ? localTimeStr : undefined} onChange={e => setTaskData({...taskData, time: e.target.value})} required />
-                                <button type="submit" className="btn-primary">Add Task</button>
+                                <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
+                                    <input type="text" value={taskData.title} onChange={e => setTaskData({...taskData, title: e.target.value})} placeholder="Task Title" required />
+                                    <select value={taskData.priority} onChange={e => setTaskData({...taskData, priority: e.target.value})}>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+                                <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
+                                    <input type="date" value={taskData.date} min={localTodayStr} onChange={e => setTaskData({...taskData, date: e.target.value})} required />
+                                    <input type="time" value={taskData.time} min={taskData.date === localTodayStr ? localTimeStr : undefined} onChange={e => setTaskData({...taskData, time: e.target.value})} required />
+                                </div>
+                                <input type="text" value={taskData.note} onChange={e => setTaskData({...taskData, note: e.target.value})} placeholder="Add a quick note (optional)..." style={{ width: '100%' }} />
+                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Add Task</button>
                             </form>
                         </div>
                     </>
@@ -240,13 +246,16 @@ export default function Dashboard() {
                         <div className="card">
                             <h3 style={{ marginBottom: '15px' }}>Add New Routine</h3>
                             <form onSubmit={handleAddRoutine} className="form-group">
-                                <input type="text" value={routineData.name} onChange={e => setRoutineData({...routineData, name: e.target.value})} placeholder="Routine Name" required />
-                                <select value={routineData.frequency} onChange={e => setRoutineData({...routineData, frequency: e.target.value})}>
-                                    <option value="Daily">Daily</option>
-                                    <option value="Weekly">Weekly</option>
-                                </select>
-                                <input type="time" value={routineData.time} onChange={e => setRoutineData({...routineData, time: e.target.value})} required />
-                                <button type="submit" className="btn-primary">Add Routine</button>
+                                <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
+                                    <input type="text" value={routineData.name} onChange={e => setRoutineData({...routineData, name: e.target.value})} placeholder="Routine Name" required />
+                                    <select value={routineData.frequency} onChange={e => setRoutineData({...routineData, frequency: e.target.value})}>
+                                        <option value="Daily">Daily</option>
+                                        <option value="Weekly">Weekly</option>
+                                    </select>
+                                    <input type="time" value={routineData.time} onChange={e => setRoutineData({...routineData, time: e.target.value})} required />
+                                </div>
+                                <input type="text" value={routineData.note} onChange={e => setRoutineData({...routineData, note: e.target.value})} placeholder="Add a quick note (optional)..." style={{ width: '100%' }} />
+                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Add Routine</button>
                             </form>
                         </div>
                     </>
@@ -258,9 +267,12 @@ export default function Dashboard() {
                         <div className="card">
                             <h3 style={{ marginBottom: '15px' }}>Add Milestone Goal</h3>
                             <form onSubmit={handleAddPlan} className="form-group">
-                                <input type="text" value={planData.title} onChange={e => setPlanData({...planData, title: e.target.value})} placeholder="Plan or Goal Title" required />
-                                <input type="date" value={planData.milestone_date} min={localTodayStr} onChange={e => setPlanData({...planData, milestone_date: e.target.value})} required />
-                                <button type="submit" className="btn-primary">Add Plan</button>
+                                <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
+                                    <input type="text" value={planData.title} onChange={e => setPlanData({...planData, title: e.target.value})} placeholder="Plan or Goal Title" required />
+                                    <input type="date" value={planData.milestone_date} min={localTodayStr} onChange={e => setPlanData({...planData, milestone_date: e.target.value})} required />
+                                </div>
+                                <input type="text" value={planData.note} onChange={e => setPlanData({...planData, note: e.target.value})} placeholder="Add a quick note (optional)..." style={{ width: '100%' }} />
+                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Add Plan</button>
                             </form>
                         </div>
                     </>
