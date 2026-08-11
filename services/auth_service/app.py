@@ -1,31 +1,25 @@
 from flask import Flask
-import certifi
-import dns.resolver
+from pymongo import MongoClient
 import os
 
-# Import mongo from the new db file BEFORE the controller
-from src.db import mongo
+app = Flask(__name__)
+# Nginx handles CORS globally now, so we do not use CORS(app) here
+
+# Initialize standard PyMongo client without forced TLS/SSL
+mongo_uri = os.getenv("MONGO_URI", "mongodb://mongodb:27017/routinehub")
+client = MongoClient(mongo_uri)
+
+# Create a wrapper so `from app import mongo; mongo.db` works perfectly
+class MongoWrapper:
+    def __init__(self):
+        self.db = client.get_default_database(default='routinehub')
+
+mongo = MongoWrapper()
+
+# Import and register blueprint AFTER mongo is defined to prevent circular imports
 from src.controllers.auth_controller import auth_bp
-
-# Fix for DNS Timeout
-dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
-dns.resolver.default_resolver.nameservers = ['8.8.8.8']
-
-def create_app():
-    app = Flask(__name__)
-    app.config["MONGO_URI"] = os.getenv("MONGO_URI")
-    
-    try:
-        # Bind the app to the mongo instance here
-        mongo.init_app(app, tlsCAFile=certifi.where())
-        print("Auth Service: MongoDB Connected.")
-    except Exception as e:
-        print(f"Init Error: {e}")
-
-    # Register the Controller
-    app.register_blueprint(auth_bp, url_prefix='/api/auth')
-    return app
+app.register_blueprint(auth_bp, url_prefix='/api/auth')
 
 if __name__ == '__main__':
-    app = create_app()
-    app.run(host='0.0.0.0', port=5001)
+    port = int(os.environ.get('PORT', 5001))
+    app.run(host='0.0.0.0', port=port, debug=True)

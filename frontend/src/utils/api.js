@@ -1,5 +1,5 @@
-// Explicitly point to the Nginx Docker Gateway on port 80
-const BASE_URL = 'http://localhost';
+// Point exactly to the Nginx Gateway on port 5000
+const BASE_URL = 'http://localhost:5000';
 
 export const fetchAPI = async (endpoint, options = {}) => {
     const token = localStorage.getItem('token');
@@ -13,18 +13,16 @@ export const fetchAPI = async (endpoint, options = {}) => {
         headers['Authorization'] = `Bearer ${token}`;
     }
 
-    // Prepend BASE_URL to the endpoint
     const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
         headers,
     });
 
-    // Security check: Did the backend actually return JSON?
     const contentType = response.headers.get("content-type");
     if (!contentType || !contentType.includes("application/json")) {
         const textError = await response.text();
         console.error("Raw Backend Crash Log:", textError);
-        throw new Error(`Server Error (${response.status}): The backend crashed. Check your Docker terminal logs.`);
+        throw new Error(`Server Error (${response.status}): Kaspersky or Proxy blocked the connection.`);
     }
 
     const data = await response.json();

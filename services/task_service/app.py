@@ -1,19 +1,17 @@
 from flask import Flask
-from flask_cors import CORS
 from pymongo import MongoClient
 import os
 
 app = Flask(__name__)
-CORS(app)
+# REMOVED: CORS(app) - Nginx handles this globally now!
 
 # Initialize standard PyMongo client
 mongo_uri = os.getenv("MONGO_URI", "mongodb://mongodb:27017/routinehub")
 client = MongoClient(mongo_uri)
 
-# Create a wrapper so `from app import mongo; mongo.db` works perfectly in your controller
+# Create a wrapper so `from app import mongo; mongo.db` works perfectly
 class MongoWrapper:
     def __init__(self):
-        # Uses the default database from the URI, or falls back to 'routinehub'
         self.db = client.get_default_database(default='routinehub')
 
 mongo = MongoWrapper()
