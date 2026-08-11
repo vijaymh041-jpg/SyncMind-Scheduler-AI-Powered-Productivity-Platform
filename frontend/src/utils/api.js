@@ -1,4 +1,5 @@
-const BASE_URL = '';
+// Explicitly point to the Nginx Docker Gateway on port 80
+const BASE_URL = 'http://localhost';
 
 export const fetchAPI = async (endpoint, options = {}) => {
     const token = localStorage.getItem('token');
@@ -12,7 +13,8 @@ export const fetchAPI = async (endpoint, options = {}) => {
         headers['Authorization'] = `Bearer ${token}`;
     }
 
-    const response = await fetch(endpoint, {
+    // Prepend BASE_URL to the endpoint
+    const response = await fetch(`${BASE_URL}${endpoint}`, {
         ...options,
         headers,
     });
@@ -28,6 +30,9 @@ export const fetchAPI = async (endpoint, options = {}) => {
     const data = await response.json();
     
     if (!response.ok) {
+        if (response.status === 409) {
+            throw new Error(data.error || 'Time conflict detected.');
+        }
         throw new Error(data.error || 'API Request Failed');
     }
     

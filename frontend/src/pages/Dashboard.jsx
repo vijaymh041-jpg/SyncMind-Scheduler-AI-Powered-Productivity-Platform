@@ -15,10 +15,11 @@ export default function Dashboard() {
     const [routines, setRoutines] = useState([]);
     const [plans, setPlans] = useState([]);
 
-    // Updated states to include the 'note' field
     const [taskData, setTaskData] = useState({ title: '', priority: 'Medium', date: '', time: '', note: '' });
-    const [routineData, setRoutineData] = useState({ name: '', frequency: 'Daily', time: '', note: '' });
+    const [routineData, setRoutineData] = useState({ name: '', startTime: '', endTime: '', note: '' });
     const [planData, setPlanData] = useState({ title: '', milestone_date: '', note: '' });
+    
+    const [editingRoutineId, setEditingRoutineId] = useState(null);
 
     useEffect(() => {
         const timer = setInterval(() => setCurrentTime(new Date()), 1000);
@@ -55,12 +56,46 @@ export default function Dashboard() {
 
     useEffect(() => { loadAllData(); }, []);
 
+    // Time Overlap Validator Helper
+    const checkTimeOverlap = (newStart, newEnd, skipRoutineId = null) => {
+        if (!newStart || !newEnd) return false;
+        
+        // Check Routine Overlaps
+        for (const r of routines) {
+            if (r._id === skipRoutineId || r.completed) continue;
+            if (newStart < r.endTime && newEnd > r.startTime) return true;
+        }
+        
+        // Check Task Overlaps (Assuming tasks take up a 30-minute block for scheduling purposes)
+        for (const t of tasks) {
+            if (t.completed || !t.time) continue;
+            const tStart = t.time;
+            const tEndObj = new Date(`1970-01-01T${t.time}:00`);
+            tEndObj.setMinutes(tEndObj.getMinutes() + 30);
+            const tEnd = tEndObj.toTimeString().substring(0, 5);
+            
+            if (newStart < tEnd && newEnd > tStart) return true;
+        }
+        return false;
+    };
+
     const handleAddTask = async (e) => {
         e.preventDefault();
         if (taskData.date === localTodayStr && taskData.time < localTimeStr) {
             alert("Invalid Time: You cannot schedule tasks in the past.");
             return;
         }
+        
+        // Basic 30-minute block assumption for tasks
+        const tEndObj = new Date(`1970-01-01T${taskData.time}:00`);
+        tEndObj.setMinutes(tEndObj.getMinutes() + 30);
+        const assumedEndTime = tEndObj.toTimeString().substring(0, 5);
+        
+        if (checkTimeOverlap(taskData.time, assumedEndTime)) {
+            alert("Time conflict: This task overlaps with an existing schedule.");
+            return;
+        }
+
         try {
             await fetchAPI('/api/tasks/add', { method: 'POST', body: JSON.stringify(taskData) });
             setTaskData({ title: '', priority: 'Medium', date: '', time: '', note: '' });
@@ -72,13 +107,35 @@ export default function Dashboard() {
 
     const handleAddRoutine = async (e) => {
         e.preventDefault();
+        
+        if (checkTimeOverlap(routineData.startTime, routineData.endTime, editingRoutineId)) {
+            alert("Time conflict: This routine overlaps with an existing schedule.");
+            return;
+        }
+
         try {
-            await fetchAPI('/api/tasks/routines/add', { method: 'POST', body: JSON.stringify(routineData) });
-            setRoutineData({ name: '', frequency: 'Daily', time: '', note: '' });
+            if (editingRoutineId) {
+                await fetchAPI(`/api/tasks/routines/edit/${editingRoutineId}`, { method: 'PUT', body: JSON.stringify(routineData) });
+                setEditingRoutineId(null);
+            } else {
+                await fetchAPI('/api/tasks/routines/add', { method: 'POST', body: JSON.stringify(routineData) });
+            }
+            setRoutineData({ name: '', startTime: '', endTime: '', note: '' });
             loadAllData();
         } catch (err) {
-            alert(`Failed to add routine: ${err.message}`);
+            alert(`Failed to save routine: ${err.message}`);
         }
+    };
+
+    const startEditRoutine = (routine) => {
+        setRoutineData({ 
+            name: routine.name, 
+            startTime: routine.startTime || '', 
+            endTime: routine.endTime || '', 
+            note: routine.note || '' 
+        });
+        setEditingRoutineId(routine._id);
+        setActiveTab('Routines');
     };
 
     const handleAddPlan = async (e) => {
@@ -156,16 +213,20 @@ export default function Dashboard() {
                             {tasks.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No tasks found.</p> : (
                                 <ul className="item-list">
                                     {tasks.map(task => (
-                                        <li key={task._id} className="item-row" style={{ opacity: task.completed ? 0.6 : 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '15px' }}>
-                                                <input type="checkbox" checked={task.completed || false} onChange={() => toggleItem('task', task._id)} style={{ width: '20px', height: '20px', cursor: 'pointer', marginTop: '3px' }} />
-                                                <div style={{ textDecoration: task.completed ? 'line-through' : 'none' }}>
-                                                    <strong>{task.title}</strong> <span className={`badge ${task.priority}`}>{task.priority}</span>
-                                                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>Due: {task.deadline_date} {task.deadline_time && `at ${task.deadline_time}`}</div>
-                                                    {task.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {task.note}</div>}
-                                                </div>
+                                        <li key={task._id} className="item-row" style={{ opacity: task.completed ? 0.6 : 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <div style={{ textDecoration: task.completed ? 'line-through' : 'none' }}>
+                                                <strong>{task.title}</strong> <span className={`badge ${task.priority}`}>{task.priority}</span>
+                                                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>Due: {task.deadline_date} {task.deadline_time && `at ${task.deadline_time}`}</div>
+                                                {task.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {task.note}</div>}
                                             </div>
-                                            <button onClick={() => deleteItem('task', task._id)} className="btn-danger">Delete</button>
+                                            <div style={{ display: 'flex', gap: '10px' }}>
+                                                {!task.completed && (
+                                                    <button onClick={() => toggleItem('task', task._id)} style={{ backgroundColor: '#10b981', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+                                                        Mark as Completed
+                                                    </button>
+                                                )}
+                                                <button onClick={() => deleteItem('task', task._id)} className="btn-danger">Delete</button>
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -173,19 +234,25 @@ export default function Dashboard() {
                         </div>
 
                         <div className="card">
-                            <h3 style={{ marginBottom: '15px' }}>All Routines</h3>
+                            <h3 style={{ marginBottom: '15px' }}>Fixed Daily Routines</h3>
                             {routines.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No routines found.</p> : (
                                 <ul className="item-list">
                                     {routines.map(routine => (
-                                        <li key={routine._id} className="item-row" style={{ opacity: routine.completed ? 0.6 : 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '15px' }}>
-                                                <input type="checkbox" checked={routine.completed || false} onChange={() => toggleItem('routine', routine._id)} style={{ width: '20px', height: '20px', cursor: 'pointer', marginTop: '3px' }} />
-                                                <div style={{ textDecoration: routine.completed ? 'line-through' : 'none' }}>
-                                                    <strong>{routine.name}</strong> <span className={`badge ${routine.frequency}`}>{routine.frequency}</span>
-                                                    {routine.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {routine.note}</div>}
-                                                </div>
+                                        <li key={routine._id} className="item-row" style={{ opacity: routine.completed ? 0.6 : 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <div style={{ textDecoration: routine.completed ? 'line-through' : 'none' }}>
+                                                <strong>{routine.name}</strong> <span className="badge Daily">Daily Fixed</span>
+                                                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>{routine.startTime} - {routine.endTime}</div>
+                                                {routine.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {routine.note}</div>}
                                             </div>
-                                            <button onClick={() => deleteItem('routine', routine._id)} className="btn-danger">Delete</button>
+                                            <div style={{ display: 'flex', gap: '10px' }}>
+                                                {!routine.completed && (
+                                                    <button onClick={() => toggleItem('routine', routine._id)} style={{ backgroundColor: '#10b981', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+                                                        Mark as Completed
+                                                    </button>
+                                                )}
+                                                <button onClick={() => startEditRoutine(routine)} style={{ backgroundColor: '#3b82f6', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>Edit</button>
+                                                <button onClick={() => deleteItem('routine', routine._id)} className="btn-danger">Delete</button>
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -197,16 +264,20 @@ export default function Dashboard() {
                             {plans.length === 0 ? <p style={{ color: 'var(--text-muted)' }}>No plans found.</p> : (
                                 <ul className="item-list">
                                     {plans.map(plan => (
-                                        <li key={plan._id} className="item-row" style={{ opacity: plan.completed ? 0.6 : 1 }}>
-                                            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '15px' }}>
-                                                <input type="checkbox" checked={plan.completed || false} onChange={() => toggleItem('plan', plan._id)} style={{ width: '20px', height: '20px', cursor: 'pointer', marginTop: '3px' }} />
-                                                <div style={{ textDecoration: plan.completed ? 'line-through' : 'none' }}>
-                                                    <strong>{plan.title}</strong>
-                                                    <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>Target: {plan.milestone_date}</div>
-                                                    {plan.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {plan.note}</div>}
-                                                </div>
+                                        <li key={plan._id} className="item-row" style={{ opacity: plan.completed ? 0.6 : 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <div style={{ textDecoration: plan.completed ? 'line-through' : 'none' }}>
+                                                <strong>{plan.title}</strong>
+                                                <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '4px' }}>Target: {plan.milestone_date}</div>
+                                                {plan.note && <div style={{ fontSize: '0.8rem', color: 'var(--text-main)', marginTop: '6px', fontStyle: 'italic', backgroundColor: 'rgba(128, 128, 128, 0.1)', padding: '6px 10px', borderRadius: '6px' }}>📝 {plan.note}</div>}
                                             </div>
-                                            <button onClick={() => deleteItem('plan', plan._id)} className="btn-danger">Delete</button>
+                                            <div style={{ display: 'flex', gap: '10px' }}>
+                                                {!plan.completed && (
+                                                    <button onClick={() => toggleItem('plan', plan._id)} style={{ backgroundColor: '#10b981', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontWeight: 'bold' }}>
+                                                        Mark as Completed
+                                                    </button>
+                                                )}
+                                                <button onClick={() => deleteItem('plan', plan._id)} className="btn-danger">Delete</button>
+                                            </div>
                                         </li>
                                     ))}
                                 </ul>
@@ -244,18 +315,29 @@ export default function Dashboard() {
                     <>
                         <div className="header-row"><h2>Daily Routines</h2></div>
                         <div className="card">
-                            <h3 style={{ marginBottom: '15px' }}>Add New Routine</h3>
+                            <h3 style={{ marginBottom: '15px' }}>{editingRoutineId ? 'Edit Routine' : 'Add New Routine'}</h3>
                             <form onSubmit={handleAddRoutine} className="form-group">
                                 <div style={{ display: 'flex', gap: '12px', width: '100%' }}>
                                     <input type="text" value={routineData.name} onChange={e => setRoutineData({...routineData, name: e.target.value})} placeholder="Routine Name" required />
-                                    <select value={routineData.frequency} onChange={e => setRoutineData({...routineData, frequency: e.target.value})}>
-                                        <option value="Daily">Daily</option>
-                                        <option value="Weekly">Weekly</option>
-                                    </select>
-                                    <input type="time" value={routineData.time} onChange={e => setRoutineData({...routineData, time: e.target.value})} required />
+                                    <input type="time" value={routineData.startTime} onChange={e => setRoutineData({...routineData, startTime: e.target.value})} title="Start Time" required />
+                                    <input type="time" value={routineData.endTime} onChange={e => setRoutineData({...routineData, endTime: e.target.value})} title="End Time" required />
                                 </div>
                                 <input type="text" value={routineData.note} onChange={e => setRoutineData({...routineData, note: e.target.value})} placeholder="Add a quick note (optional)..." style={{ width: '100%' }} />
-                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>Add Routine</button>
+                                <button type="submit" className="btn-primary" style={{ width: '100%' }}>
+                                    {editingRoutineId ? 'Update Routine' : 'Add Routine'}
+                                </button>
+                                {editingRoutineId && (
+                                    <button 
+                                        type="button" 
+                                        onClick={() => {
+                                            setEditingRoutineId(null);
+                                            setRoutineData({ name: '', startTime: '', endTime: '', note: '' });
+                                        }} 
+                                        style={{ width: '100%', marginTop: '10px', backgroundColor: 'transparent', border: '1px solid var(--border-color)', color: 'var(--text-main)', padding: '10px', borderRadius: '6px', cursor: 'pointer' }}
+                                    >
+                                        Cancel Edit
+                                    </button>
+                                )}
                             </form>
                         </div>
                     </>
@@ -365,7 +447,7 @@ export default function Dashboard() {
                                                     {routines.length === 0 ? <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>No routines</p> : routines.map(r => (
                                                         <div key={r._id} style={{ padding: '10px', backgroundColor: 'rgba(59, 130, 246, 0.1)', color: '#3b82f6', borderRadius: '6px', marginBottom: '8px', fontSize: '0.9rem', display: 'flex', justifyContent: 'space-between' }}>
                                                             <span style={{ textDecoration: r.completed ? 'line-through' : 'none' }}>🔄 {r.name}</span>
-                                                            <strong>{r.time}</strong>
+                                                            <strong>{r.startTime} - {r.endTime}</strong>
                                                         </div>
                                                     ))}
                                                 </div>

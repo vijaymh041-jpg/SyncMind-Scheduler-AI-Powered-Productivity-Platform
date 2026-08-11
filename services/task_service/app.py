@@ -1,26 +1,27 @@
 from flask import Flask
-import certifi
-import dns.resolver
+from flask_cors import CORS
+from pymongo import MongoClient
 import os
-from src.db import mongo
+
+app = Flask(__name__)
+CORS(app)
+
+# Initialize standard PyMongo client
+mongo_uri = os.getenv("MONGO_URI", "mongodb://mongodb:27017/routinehub")
+client = MongoClient(mongo_uri)
+
+# Create a wrapper so `from app import mongo; mongo.db` works perfectly in your controller
+class MongoWrapper:
+    def __init__(self):
+        # Uses the default database from the URI, or falls back to 'routinehub'
+        self.db = client.get_default_database(default='routinehub')
+
+mongo = MongoWrapper()
+
+# Import and register blueprint AFTER mongo is defined to prevent circular imports
 from src.controllers.task_controller import task_bp
-
-dns.resolver.default_resolver = dns.resolver.Resolver(configure=False)
-dns.resolver.default_resolver.nameservers = ['8.8.8.8']
-
-def create_app():
-    app = Flask(__name__)
-    app.config["MONGO_URI"] = os.getenv("MONGO_URI")
-    
-    try:
-        mongo.init_app(app, tlsCAFile=certifi.where())
-        print("Task Service: MongoDB Connected.")
-    except Exception as e:
-        print(f"Init Error: {e}")
-
-    app.register_blueprint(task_bp, url_prefix='/api/tasks')
-    return app
+app.register_blueprint(task_bp, url_prefix='/api/tasks')
 
 if __name__ == '__main__':
-    app = create_app()
-    app.run(host='0.0.0.0', port=5002)
+    port = int(os.environ.get('PORT', 5002))
+    app.run(host='0.0.0.0', port=port, debug=True)

@@ -53,6 +53,25 @@ services:
     networks:
       - routine_network
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "5173:5173"
+    networks:
+      - routine_network
+
+  mongodb:
+    image: mongo:latest
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - routine_network
+
 networks:
   routine_network:
     driver: bridge
+
+volumes:
+  mongo_data:
